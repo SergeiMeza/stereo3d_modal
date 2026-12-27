@@ -17,6 +17,7 @@ import type { JSX } from "react";
 import { analyzePercent } from "@/components/projects/AnalyzeBadge";
 import { formatCents } from "@/components/steps/money";
 import { methodOf, type Conversion, type Project, type Step } from "@/lib/api/types";
+import { enhancePercent, enhanceRunning } from "@/lib/enhance";
 import { useT } from "@/lib/i18n/I18nProvider";
 import { EN, type Tr } from "@/lib/i18n/t";
 import { useLiveProject } from "@/lib/live/useLive";
@@ -102,6 +103,11 @@ export function overviewSteps(project: Project, opts: StepsContext = {}, t: Tr =
   else if (method === "lifelike" && !ran("lifelike_preview")) current = "preview";
   else current = "make";
   const at = flow.findIndex((s) => s.tab === current);
+  // the sharper copy is being made: the next run waits for it
+  const sharpening =
+    enhanceRunning(project) && project.enhance && !running && !previewing
+      ? t("workspace.steps.status.sharpeningPercent", { percent: String(enhancePercent(project.enhance)) })
+      : null;
 
   return flow.map((s, i): StepView => {
     const base = { tab: s.tab, label: tabLabel(s.tab, t), optional: s.optional === true };
@@ -132,6 +138,7 @@ export function overviewSteps(project: Project, opts: StepsContext = {}, t: Tr =
       }
       case "preview":
         if (previewing) return { ...base, state: "current", ...runStatus(previewing, t) };
+        if (sharpening) return { ...base, state: "current", status: sharpening };
         return {
           ...base,
           state: "current",
@@ -144,6 +151,7 @@ export function overviewSteps(project: Project, opts: StepsContext = {}, t: Tr =
         };
       case "make": {
         if (running && active) return { ...base, state: "current", ...runStatus(active, t) };
+        if (sharpening) return { ...base, state: "current", status: sharpening };
         return {
           ...base,
           state: "current",

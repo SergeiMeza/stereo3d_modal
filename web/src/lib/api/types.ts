@@ -273,6 +273,9 @@ export interface Project {
   has_bars?: boolean;
   /** Lifelike removes the bars (default true when bars are found) */
   remove_bars?: boolean;
+  /** owner 2026-12-27: the free sharper copy of a small upload; absent =
+   * nothing to offer (large enough, off, or an older gateway) */
+  enhance?: EnhanceInfo;
   /** owner 2026-11-05: HDR output is automatic and free. true when the
    * gateway's HDR output is on and the source is HDR; absent or false =
    * nothing about HDR shows anywhere */
@@ -1729,6 +1732,22 @@ export interface CreateProjectRequest {
   source_filename?: string;
   /** default "lifelike" */
   method?: Method;
+}
+
+export type EnhanceChoice = "enhance" | "original";
+
+/** project.enhance; while in_use, probe, crop and qualities describe the
+ * sharper copy. */
+export interface EnhanceInfo {
+  /** it can be asked for */
+  available: boolean;
+  choice: EnhanceChoice | "";
+  /** asked: the question waits (and the first preview with it) */
+  state: "" | "asked" | "running" | "succeeded" | "failed";
+  in_use: boolean;
+  from_short_side: number;
+  to_short_side: number;
+  progress?: number;
 }
 
 /** PATCH /v1/projects/{id} — any subset; returns the full updated project.

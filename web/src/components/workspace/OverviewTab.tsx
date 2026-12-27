@@ -39,6 +39,7 @@ import {
 } from "./MethodChooser";
 import type { WorkspaceTabId } from "./PageTabs";
 import { BarsNotice } from "./BarsSetting";
+import { EnhanceCard } from "./EnhanceSetting";
 import { OverviewSteps, primaryAction, secondaryAction, useOverviewSteps } from "./OverviewSteps";
 import { SourceDetails } from "./SourceDetails";
 
@@ -245,6 +246,11 @@ export function OverviewTab({
       {/* owner 2026-11-05: the flow as steps, right under the summary
           (QA: above the black bars on a phone) */}
       <OverviewSteps steps={steps} onNavigate={onNavigate} />
+
+      {/* owner 2026-12-27: the free sharper copy of a small video */}
+      {analyzed && onProjectUpdated ? (
+        <EnhanceCard project={project} onProjectChanged={onProjectUpdated} />
+      ) : null}
 
       {/* owner request 2026-11-04: say when the video has black bars */}
       {analyzed && onProjectUpdated ? (

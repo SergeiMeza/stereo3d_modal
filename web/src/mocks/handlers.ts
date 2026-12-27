@@ -5140,6 +5140,19 @@ export const handlers = [
 
   // S3D-24: Keep pushes the files' deletion back (the next one is 90
   // days after this use)
+  /** The sharper copy's answer: made on the next reads. */
+  http.post(`${GATEWAY}/v1/projects/:id/enhance`, async ({ params, request }) => {
+    const p = mockDb.projects.get(params.id as string);
+    if (!p || p.deleted) return err(404, "not_found", "project not found");
+    const { choice } = (await request.json()) as { choice: "enhance" | "original" };
+    if (!p.enhance) return err(409, "enhance_unavailable", "this video can't be enhanced");
+    const made = p.enhance.state === "running" || p.enhance.state === "succeeded";
+    const state = made ? p.enhance.state : choice === "enhance" ? "running" : "";
+    p.enhance = { ...p.enhance, choice, state, in_use: choice === "enhance" && state === "succeeded" };
+    if (state === "running") p.enhance.progress ??= 0.02;
+    return HttpResponse.json(projectDetail(p));
+  }),
+
   http.post(`${GATEWAY}/v1/projects/:id/keep`, ({ params }) => {
     const p = mockDb.projects.get(params.id as string);
     if (!p || p.deleted) return err(404, "not_found", "project not found");

@@ -2700,6 +2700,28 @@
       "refresh": "Refresh",
       "restartFailed": "Could not restart the analysis — please try again."
     },
+    "enhance": {
+      "prompt": {
+        "title": "Make your video sharper first?",
+        "body": "Your video is {from}. We can make a sharper {to} version and use it for your 3D. It's free.",
+        "time": "Takes about {minutes, plural, one {# minute} other {# minutes}}. Your 3D starts from it when it's ready.",
+        "kept": "Your original stays as it is, and you can switch back any time."
+      },
+      "make": "Make it sharper",
+      "keepOriginal": "Keep original",
+      "useSharper": "Sharper version",
+      "useOriginal": "Use original",
+      "retry": "Try again",
+      "saveError": "Couldn't save that. Try again.",
+      "card": {
+        "title": "Sharper video",
+        "offer": "Your video is {from}. We can make a sharper {to} version for your 3D, free.",
+        "running": "Making your video sharper. You can preview and make your 3D when it's ready.",
+        "using": "Your 3D is made from the sharper {to} version.",
+        "ready": "Your 3D is made from your original {from} video. The sharper {to} version is ready too.",
+        "failed": "We couldn't make this video sharper. Your 3D uses your original."
+      }
+    },
     "bars": {
       "notice": {
         "removing": {
@@ -2837,6 +2859,7 @@
       "optional": "Optional",
       "status": {
         "analyzing": "Analyzing…",
+        "sharpeningPercent": "Making it sharper… {percent}%",
         "analyzingPercent": "Analyzing… {percent}%",
         "unreadable": "Couldn't read the video",
         "waiting": "Waiting",

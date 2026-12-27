@@ -30,6 +30,7 @@ import {
   HistoryList,
 } from "@/components/steps/HistoryList";
 import { uploadAgain } from "@/lib/api/client";
+import { EnhanceCard, EnhancePrompt } from "@/components/workspace/EnhanceSetting";
 import { OverviewTab } from "@/components/workspace/OverviewTab";
 import { MethodBadge } from "@/components/workspace/MethodChooser";
 import { PageHeader } from "@/components/workspace/PageHeader";
@@ -75,6 +76,7 @@ import { useT } from "@/lib/i18n/I18nProvider";
 import { retainOpenProject } from "@/lib/live/hub";
 import { RUN_TERMINAL } from "@/lib/live/liveStore";
 import { useLiveProject } from "@/lib/live/useLive";
+import { enhanceRunning } from "@/lib/enhance";
 
 /** What the live feed says that the page's last read doesn't: a run now
  * finished, or the analysis or profile job in another state ("" when
@@ -83,6 +85,7 @@ export function readAgainKey(loaded: Project, live: Project): string {
   const parts: string[] = [];
   if (loaded.analyze.state !== live.analyze.state) parts.push(`a:${live.analyze.state}`);
   if ((loaded.profile?.state ?? "") !== (live.profile?.state ?? "")) parts.push(`p:${live.profile?.state ?? ""}`);
+  if ((loaded.enhance?.state ?? "") !== (live.enhance?.state ?? "")) parts.push(`e:${live.enhance?.state ?? ""}`);
   const before = new Map((loaded.conversions ?? []).map((c) => [c.conversion_id, c.state]));
   for (const c of live.conversions ?? []) {
     if (RUN_TERMINAL.has(c.state) && before.get(c.conversion_id) !== c.state) parts.push(`${c.conversion_id}:${c.state}`);
@@ -255,6 +258,9 @@ function Workspace({ projectId }: WorkspaceScreenProps) {
   }
 
   const { probe, scenes } = project;
+  // a run started now would use the video the person asked to improve
+  const waitsForSharper =
+    enhanceRunning(project) && !(project.conversions ?? []).some((c) => !RUN_TERMINAL.has(c.state));
   const ready =
     project.analyze.state === "succeeded" &&
     probe !== undefined &&
@@ -447,6 +453,10 @@ function Workspace({ projectId }: WorkspaceScreenProps) {
                     analyzingCard
                   )}
                 </>
+              ) : step && waitsForSharper ? (
+                <div className="mx-auto max-w-5xl">
+                  <EnhanceCard project={project} onProjectChanged={applyProjectUpdate} />
+                </div>
               ) : step ? (
                 <StepTab
                   step={step}
@@ -468,6 +478,8 @@ function Workspace({ projectId }: WorkspaceScreenProps) {
             </div>
           </div>
         )}
+
+        <EnhancePrompt project={project} onProjectChanged={applyProjectUpdate} />
 
         <ShortcutsSheet
           open={shortcutsOpen}
