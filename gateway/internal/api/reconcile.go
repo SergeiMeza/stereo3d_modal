@@ -299,5 +299,6 @@ func (s *Service) reconcileModal(ctx context.Context, log *slog.Logger, stats ma
 			}
 		}
 	}
+	s.sweepEnhance(ctx, stats)
 
 }

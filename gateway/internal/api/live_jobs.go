@@ -45,7 +45,7 @@ func (s *Service) saveJobProgress(ctx context.Context, projectID, kind, jobID st
 
 // jobRunning: the project has an analyze or a shot profiling running.
 func jobRunning(p *store.Project) bool {
-	return p != nil && !p.Deleted && (p.Analyze.State == store.AnalyzeRunning || p.Profile != nil && p.Profile.State == "running")
+	return p != nil && !p.Deleted && (p.Analyze.State == store.AnalyzeRunning || p.Profile != nil && p.Profile.State == "running" || enhancing(p))
 }
 
 // watchProjectJobs holds a watcher on projectID's running jobs; the
@@ -107,6 +107,11 @@ func (s *Service) runJobWatcher(projectID string, j *liveJob) {
 		if err == nil && p.Profile != nil && p.Profile.State == "running" {
 			if _, perr := s.refreshProfile(ctx, p); perr != nil {
 				slog.DebugContext(ctx, "live profile poll failed", "project_id", projectID, "err", perr)
+			}
+		}
+		if err == nil && enhancing(p) {
+			if _, eerr := s.refreshEnhance(ctx, p); eerr != nil {
+				slog.DebugContext(ctx, "live enhance poll failed", "project_id", projectID, "err", eerr)
 			}
 		}
 		cancel()

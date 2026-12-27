@@ -961,6 +961,37 @@ type ProfileJob struct {
 	UpdatedAt  time.Time  `firestore:"updated_at" json:"updated_at"`
 }
 
+// Enhance states and answers.
+const (
+	EnhanceAsked     = "asked"     // offered, the first preview waits for an answer
+	EnhanceRunning   = "running"   // the copy is being made
+	EnhanceSucceeded = "succeeded" // the copy is there
+	EnhanceFailed    = "failed"    // it isn't; the upload is used
+
+	EnhanceChoiceOriginal = "original"
+	EnhanceChoiceFree     = "enhance"
+)
+
+// Enhance is a project's enhanced copy: made once, frame n of it is frame n
+// of the upload, and used by new runs only while Choice says so.
+type Enhance struct {
+	Choice string `firestore:"choice,omitempty"` // "" = not answered
+	State  string `firestore:"state,omitempty"`  // "" = no copy, nothing waiting
+	JobID  string `firestore:"job_id,omitempty"`
+	GCSKey string `firestore:"gcs_key,omitempty"`
+	Width  int    `firestore:"width,omitempty"` // displayed (the copy is upright)
+	Height int    `firestore:"height,omitempty"`
+	Bytes  int64  `firestore:"bytes,omitempty"`
+	// Error is why it failed, as the worker said it (support).
+	Error      string     `firestore:"error,omitempty"`
+	CostUSD    float64    `firestore:"cost_usd,omitempty"`
+	AskedAt    *time.Time `firestore:"asked_at,omitempty"`
+	StartedAt  *time.Time `firestore:"started_at,omitempty"`
+	Progress   float64    `firestore:"progress,omitempty"`
+	Stage      string     `firestore:"stage,omitempty"`
+	ProgressAt *time.Time `firestore:"progress_at,omitempty"`
+}
+
 // Scenes is the user-editable cut list. Cuts are SOURCE-frame indices (each
 // the first frame of a new scene), strictly increasing. Version increments
 // on every edit; conversions snapshot the version they ran with.
@@ -1052,7 +1083,14 @@ type Project struct {
 	SceneProfile *SceneProfile `firestore:"scene_profile,omitempty" json:"scene_profile,omitempty"`
 	Profile      *ProfileJob   `firestore:"profile,omitempty" json:"profile,omitempty"`
 	DepthUpload  *DepthUpload  `firestore:"depth_upload,omitempty" json:"depth_upload,omitempty"`
-	Crop         string        `firestore:"crop,omitempty" json:"crop,omitempty"`
+	// Enhance: the sharper copy of a small upload the user may ask for
+	// (free, owner 2026-12-27); nil = never offered or asked.
+	Enhance *Enhance `firestore:"enhance,omitempty" json:"-"`
+	// EnhancedFrom: set on read when runs use the enhanced copy (Source,
+	// Probe and Crop then describe the copy): the upload's own probe.
+	// Never stored.
+	EnhancedFrom *Probe `firestore:"-" json:"-"`
+	Crop         string `firestore:"crop,omitempty" json:"crop,omitempty"`
 	// RemoveBars: the user's choice for black bars on Lifelike runs
 	// (BL-03, owner 2026-11-03: bars come off by default); nil = the
 	// default (remove when analysis found bars), see removeBars.

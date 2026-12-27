@@ -309,6 +309,11 @@ type Rates struct {
 	// never started one). Needs free_previews_enabled. Test on; absent =
 	// off (prod until the owner says).
 	AutoPreviewEnabled bool `firestore:"auto_preview_enabled"`
+	// EnhanceEnabled: small uploads are offered a free sharper copy, up to
+	// EnhanceMaxSeconds long (owner 2026-12-27; 0 = 10 minutes). Test on;
+	// absent = off (prod until the owner says).
+	EnhanceEnabled    bool    `firestore:"enhance_enabled"`
+	EnhanceMaxSeconds float64 `firestore:"enhance_max_seconds"`
 	// PreviewReadyMailEnabled: the mail that says an automatic first preview
 	// is ready, to people who haven't opened it (owner 2026-12-27). Test on;
 	// absent = off (prod until the owner has read the text).
@@ -1006,6 +1011,7 @@ func DefaultsFor(env string) *Rates {
 		r.OneTapEnabled = true             // BUX-20, test first
 		r.AutoPreviewEnabled = true        // owner 2026-12-27, test first
 		r.PreviewReadyMailEnabled = true   // owner 2026-12-27, test first
+		r.EnhanceEnabled = true            // owner 2026-12-27, test first
 	}
 	return r
 }

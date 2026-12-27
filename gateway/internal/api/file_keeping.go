@@ -77,6 +77,11 @@ func (s *Service) noteProjectUse(ctx context.Context, p *store.Project, force bo
 		}
 		return p
 	}
+	// the marks a read project carries, which aren't stored
+	updated.BarsRemovalOff = p.BarsRemovalOff
+	if p.EnhancedFrom != nil {
+		useEnhanced(updated)
+	}
 	return updated
 }
 
@@ -243,6 +248,9 @@ func projectFileTargets(p *store.Project, convs []*store.Conversion, envPrefix s
 		addURL(p.Poster.URL)
 	}
 	addJob(p.Analyze.JobID)
+	if p.Enhance != nil {
+		addJob(p.Enhance.JobID)
+	}
 	if p.Profile != nil {
 		addJob(p.Profile.JobID)
 	}

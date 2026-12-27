@@ -1070,6 +1070,7 @@ func (s *Service) refreshAnalyze(ctx context.Context, p *store.Project) (*store.
 				pp.Probe.DynamicRange, pp.Probe.DynamicRangeBase = dr.Range, dr.Base
 			}
 			pp.Probe.Details = details
+			s.offerEnhance(rates, pp, now)
 			pp.Crop = meta.Crop
 			pp.PreviewURL = meta.Preview.URL
 			cuts := meta.SceneCuts
@@ -1096,7 +1097,7 @@ func (s *Service) refreshAnalyze(ctx context.Context, p *store.Project) (*store.
 		}
 		slog.InfoContext(ctx, "analyze succeeded",
 			"project_id", p.ID, "scenes", len(meta.SceneCuts)+1, "cost_usd", job.CostSummary.TotalUSD)
-		if won {
+		if won && !s.enhanceFirst(ctx, updated) {
 			s.startAutoPreview(ctx, updated)
 		}
 		return updated, nil

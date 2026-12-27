@@ -104,6 +104,7 @@ const (
 const (
 	JobAnalyze = "analyze"
 	JobProfile = "profile"
+	JobEnhance = "enhance"
 )
 
 // JobProgress is a running job's live progress.
@@ -145,6 +146,11 @@ func (s *Store) SetJobProgress(ctx context.Context, projectID, kind, jobID strin
 				return nil
 			}
 			cur, at, jp.ETASeconds = JobProgress{p.Profile.Progress, p.Profile.Stage, 0}, p.Profile.ProgressAt, 0
+		case JobEnhance:
+			if p.Enhance == nil || p.Enhance.State != EnhanceRunning || p.Enhance.JobID != jobID {
+				return nil
+			}
+			cur, at, jp.ETASeconds = JobProgress{p.Enhance.Progress, p.Enhance.Stage, 0}, p.Enhance.ProgressAt, 0
 		default:
 			return fmt.Errorf("job progress: unknown kind %q", kind)
 		}
@@ -167,6 +173,30 @@ func (s *Store) SetJobProgress(ctx context.Context, projectID, kind, jobID strin
 		return tx.Update(s.projDoc(projectID), ups)
 	})
 	return wrote, err
+}
+
+// ListProjectsEnhancing returns projects whose enhanced copy is being made,
+// or whose first preview waits for the answer (reconciler sweep).
+func (s *Store) ListProjectsEnhancing(ctx context.Context, limit int) ([]*Project, error) {
+	iter := s.fs.Collection(projectsCol(s.env)).
+		Where("enhance.state", "in", []string{EnhanceRunning, EnhanceAsked}).Limit(limit).Documents(ctx)
+	defer iter.Stop()
+	var out []*Project
+	for {
+		snap, err := iter.Next()
+		if isIterDone(err) {
+			return out, nil
+		}
+		if err != nil {
+			return nil, err
+		}
+		var p Project
+		if err := snap.DataTo(&p); err != nil {
+			return nil, err
+		}
+		p.ID = snap.Ref.ID
+		out = append(out, &p)
+	}
 }
 
 // ListProjectsAnalyzing returns projects whose free analyze job is still

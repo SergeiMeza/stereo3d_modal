@@ -25,6 +25,9 @@ upscale_image = (
         # training, cloud and model-hub clients aren't needed to run it
         f"cd {LIGHTX2V_DIR} && grep -viE '^(torch|torchvision|torchaudio|alibabacloud.*|modelscope|swanlab)([>=<].*)?$'"
         " requirements.txt > /tmp/r.txt && pip install -r /tmp/r.txt huggingface_hub",
+        # an older image builder puts pydantic 1 there first, which satisfies
+        # their unpinned line and then can't build the command line's models
+        "pip install 'pydantic>=2.11,<3' 'fastapi>=0.115' && python -c 'import pydantic; assert pydantic.VERSION[0] == \"2\"'",
     )
     .env({"APP_ENV": APP_ENV, "PYTORCH_ALLOC_CONF": "expandable_segments:True", "TOKENIZERS_PARALLELISM": "false"})
     .add_local_python_source("app")

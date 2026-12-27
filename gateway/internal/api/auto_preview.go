@@ -55,6 +55,7 @@ func (s *Service) autoPreview(ctx context.Context, p *store.Project, r *pricing.
 	}
 
 	s.markBarsRemoval(ctx, p)
+	useEnhanced(p)
 	qs := lifelikeQualities(p, r.EnabledLifelikePresets())
 	if len(qs) == 0 {
 		return "no quality", nil

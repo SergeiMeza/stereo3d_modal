@@ -354,6 +354,9 @@ func (s *Service) HandleGetProject(w http.ResponseWriter, r *http.Request, user 
 	if refreshed, rerr := s.refreshProfile(ctx, p); rerr == nil && refreshed != nil {
 		p = refreshed
 	}
+	if refreshed, rerr := s.refreshEnhance(ctx, p); rerr == nil && refreshed != nil {
+		p = refreshed
+	}
 	convs, err := s.Store.ListProjectConversions(ctx, id, 100)
 	if err != nil {
 		httpx.WriteErr(ctx, w, err)
@@ -1422,6 +1425,10 @@ func (s *Service) HandleCreateStepConversion(w http.ResponseWriter, r *http.Requ
 		httpx.WriteErr(ctx, w, cerr)
 		return
 	}
+	if eerr := requireEnhanceSettled(p); eerr != nil {
+		httpx.WriteErr(ctx, w, eerr)
+		return
+	}
 	p = s.noteProjectUse(ctx, p, false) // starting a run is a use (S3D-24)
 	idemKey := r.Header.Get("Idempotency-Key")
 	if idemKey != "" {
@@ -1717,6 +1724,7 @@ func (s *Service) ownedProject(ctx context.Context, user *AuthedUser, id string)
 		return nil, httpx.ErrNotFound("project") // 404, don't confirm existence
 	}
 	s.markBarsRemoval(ctx, p)
+	useEnhanced(p)
 	return p, nil
 }
 
@@ -1738,6 +1746,11 @@ func analyzeResponse(a *store.Analyze) map[string]any {
 }
 
 func (s *Service) projectResponse(p *store.Project, conversions []map[string]any) map[string]any {
+	details := sourceDetailsJSON(uploadOf(p), s.hdrOn(context.Background())) // the upload's own
+	if cp := *p; p.EnhancedFrom == nil {
+		p = &cp
+		useEnhanced(p) // sizes and qualities are the copy's while it's used
+	}
 	resp := map[string]any{
 		"project_id":   p.ID,
 		"name":         p.Name,
@@ -1755,7 +1768,10 @@ func (s *Service) projectResponse(p *store.Project, conversions []map[string]any
 	if p.Probe != nil {
 		resp["probe"] = p.Probe
 	}
-	resp["source_details"] = sourceDetailsJSON(p, s.hdrOn(context.Background()))
+	resp["source_details"] = details
+	if e := s.enhanceJSON(p); e != nil {
+		resp["enhance"] = e
+	}
 	if projectMethod(p) == store.MethodLifelike {
 		resp["qualities"] = lifelikeQualities(p, s.enabledLifelikePresets()) // S3D-04: what this source offers
 	}

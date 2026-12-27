@@ -184,6 +184,16 @@ func (c *Client) SubmitAnalyze(ctx context.Context, body map[string]any) (*Submi
 	return &out, nil
 }
 
+// SubmitUpscale starts the enhanced copy of a source (frame-exact, with its
+// sound); the copy comes back as outputs.enhanced.
+func (c *Client) SubmitUpscale(ctx context.Context, body map[string]any) (*SubmitResponse, error) {
+	var out SubmitResponse
+	if err := c.do(ctx, http.MethodPost, "/v1/upscale", body, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
 // SubmitProfile starts a standalone shot-profiling job (free: the adaptive
 // profiler over the analyze proxy + current cuts — no conversion).
 func (c *Client) SubmitProfile(ctx context.Context, body map[string]any) (*SubmitResponse, error) {
