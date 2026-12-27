@@ -2543,6 +2543,28 @@
       "refresh": "Actualiser",
       "restartFailed": "Impossible de relancer l’analyse. Veuillez réessayer."
     },
+    "enhance": {
+      "prompt": {
+        "title": "Rendre d’abord votre vidéo plus nette ?",
+        "body": "Votre vidéo est en {from}. Nous pouvons en créer une version plus nette et plus grande, et l’utiliser pour votre 3D. C’est gratuit.",
+        "time": "Cela prend environ {minutes, plural, one {# minute} other {# minutes}}. Votre 3D partira de cette version dès qu’elle sera prête.",
+        "price": "La 3D en {size} coûte plus cher qu’en 1080p. Vous voyez d’abord le prix et pouvez toujours choisir une taille plus petite.",
+        "kept": "Votre original reste tel quel, et vous pouvez y revenir à tout moment."
+      },
+      "size": "Taille",
+      "originalSize": "Original · {size}",
+      "make": "La rendre plus nette",
+      "keepOriginal": "Garder l’original",
+      "useOriginal": "Utiliser l’original",
+      "saveError": "Enregistrement impossible. Réessayez.",
+      "card": {
+        "title": "Vidéo plus nette",
+        "offer": "Votre 3D est créée à partir de votre vidéo originale en {from}. Choisissez une taille pour utiliser une version plus nette, gratuitement.",
+        "running": "Création d’une version plus nette en {size}. Vous pourrez faire un aperçu et créer votre 3D quand elle sera prête.",
+        "using": "Votre 3D est créée à partir de la version plus nette en {size}.",
+        "failed": "Nous n’avons pas pu rendre cette vidéo plus nette : votre 3D utilise donc votre original. Choisissez une taille pour réessayer."
+      }
+    },
     "bars": {
       "notice": {
         "removing": {
@@ -2680,6 +2702,7 @@
       "optional": "Facultatif",
       "status": {
         "analyzing": "Analyse…",
+        "sharpeningPercent": "Amélioration de la netteté… {percent} %",
         "analyzingPercent": "Analyse… {percent} %",
         "unreadable": "Vidéo illisible",
         "waiting": "En attente",

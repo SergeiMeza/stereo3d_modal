@@ -2543,6 +2543,28 @@
       "refresh": "刷新",
       "restartFailed": "无法重新开始分析，请重试。"
     },
+    "enhance": {
+      "prompt": {
+        "title": "先让视频更清晰？",
+        "body": "你的视频是 {from}。我们可以生成更清晰、更大尺寸的版本，并用它制作你的 3D。免费。",
+        "time": "大约需要 {minutes, plural, other {# 分钟}}。完成后，你的 3D 会用它来制作。",
+        "price": "以 {size} 制作 3D 的价格高于 1080p。你会先看到价格，也仍可选择较小的尺寸。",
+        "kept": "你的原视频保持不变，随时可以换回。"
+      },
+      "size": "尺寸",
+      "originalSize": "原视频 · {size}",
+      "make": "让视频更清晰",
+      "keepOriginal": "保留原视频",
+      "useOriginal": "使用原视频",
+      "saveError": "无法保存。请重试。",
+      "card": {
+        "title": "更清晰的视频",
+        "offer": "你的 3D 使用 {from} 原视频制作。选择一个尺寸即可改用更清晰的版本，免费。",
+        "running": "正在生成更清晰的 {size} 版本。完成后即可预览和制作 3D。",
+        "using": "你的 3D 使用更清晰的 {size} 版本制作。",
+        "failed": "无法让这个视频更清晰，因此你的 3D 使用原视频。选择一个尺寸即可重试。"
+      }
+    },
     "bars": {
       "notice": {
         "removing": {
@@ -2680,6 +2702,7 @@
       "optional": "可选",
       "status": {
         "analyzing": "分析中…",
+        "sharpeningPercent": "正在提升清晰度… {percent}%",
         "analyzingPercent": "分析中… {percent}%",
         "unreadable": "无法读取视频",
         "waiting": "等待中",

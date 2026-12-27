@@ -2543,6 +2543,28 @@
       "refresh": "Aktualisieren",
       "restartFailed": "Die Analyse konnte nicht neu gestartet werden. Versuche es bitte erneut."
     },
+    "enhance": {
+      "prompt": {
+        "title": "Dein Video zuerst schärfer machen?",
+        "body": "Dein Video hat {from}. Wir können eine schärfere, größere Version erstellen und sie für dein 3D verwenden. Kostenlos.",
+        "time": "Dauert etwa {minutes, plural, one {# Minute} other {# Minuten}}. Dein 3D wird daraus erstellt, sobald sie fertig ist.",
+        "price": "3D in {size} kostet mehr als in 1080p. Du siehst zuerst den Preis und kannst immer noch eine kleinere Größe wählen.",
+        "kept": "Dein Original bleibt unverändert, und du kannst jederzeit zurückwechseln."
+      },
+      "size": "Größe",
+      "originalSize": "Original · {size}",
+      "make": "Schärfer machen",
+      "keepOriginal": "Original behalten",
+      "useOriginal": "Original verwenden",
+      "saveError": "Das konnte nicht gespeichert werden. Versuche es erneut.",
+      "card": {
+        "title": "Schärferes Video",
+        "offer": "Dein 3D wird aus deinem Originalvideo in {from} erstellt. Wähle eine Größe, um stattdessen kostenlos eine schärfere Version zu verwenden.",
+        "running": "Eine schärfere Version in {size} wird erstellt. Sobald sie fertig ist, kannst du die Vorschau ansehen und dein 3D erstellen.",
+        "using": "Dein 3D wird aus der schärferen Version in {size} erstellt.",
+        "failed": "Wir konnten dieses Video nicht schärfer machen, daher verwendet dein 3D dein Original. Wähle eine Größe, um es erneut zu versuchen."
+      }
+    },
     "bars": {
       "notice": {
         "removing": {
@@ -2680,6 +2702,7 @@
       "optional": "Optional",
       "status": {
         "analyzing": "Analyse läuft…",
+        "sharpeningPercent": "Wird schärfer gemacht… {percent} %",
         "analyzingPercent": "Analyse läuft… {percent} %",
         "unreadable": "Video nicht lesbar",
         "waiting": "Wartet",

@@ -2543,6 +2543,28 @@
       "refresh": "새로고침",
       "restartFailed": "분석을 다시 시작하지 못했어요. 다시 시도해 주세요."
     },
+    "enhance": {
+      "prompt": {
+        "title": "먼저 영상을 더 선명하게 만들까요?",
+        "body": "영상이 {from}예요. 더 선명하고 큰 버전을 만들어 3D에 사용할 수 있어요. 무료예요.",
+        "time": "약 {minutes, plural, other {#분}} 걸려요. 준비되면 그 버전으로 3D를 만들어요.",
+        "price": "{size} 3D는 1080p보다 비싸요. 가격을 먼저 확인할 수 있고, 더 작은 크기를 골라도 돼요.",
+        "kept": "원본은 그대로 남고, 언제든 되돌릴 수 있어요."
+      },
+      "size": "크기",
+      "originalSize": "원본 · {size}",
+      "make": "더 선명하게 만들기",
+      "keepOriginal": "원본 유지",
+      "useOriginal": "원본 사용",
+      "saveError": "저장하지 못했어요. 다시 시도해 주세요.",
+      "card": {
+        "title": "더 선명한 영상",
+        "offer": "3D는 {from} 원본 영상으로 만들어요. 크기를 고르면 더 선명한 버전을 무료로 사용할 수 있어요.",
+        "running": "더 선명한 {size} 버전을 만드는 중이에요. 준비되면 미리보기와 3D 만들기를 할 수 있어요.",
+        "using": "3D는 더 선명한 {size} 버전으로 만들어요.",
+        "failed": "이 영상을 더 선명하게 만들지 못해서 3D에 원본을 사용해요. 다시 시도하려면 크기를 고르세요."
+      }
+    },
     "bars": {
       "notice": {
         "removing": {
@@ -2680,6 +2702,7 @@
       "optional": "선택",
       "status": {
         "analyzing": "분석 중…",
+        "sharpeningPercent": "더 선명하게 만드는 중… {percent}%",
         "analyzingPercent": "분석 중… {percent}%",
         "unreadable": "영상을 읽지 못했어요",
         "waiting": "대기 중",

@@ -2543,6 +2543,28 @@
       "refresh": "Yenile",
       "restartFailed": "Analiz yeniden başlatılamadı. Lütfen tekrar deneyin."
     },
+    "enhance": {
+      "prompt": {
+        "title": "Önce videonuzu daha net yapalım mı?",
+        "body": "Videonuz {from}. Daha net ve daha büyük bir sürümünü hazırlayıp 3D’niz için kullanabiliriz. Ücretsizdir.",
+        "time": "Yaklaşık {minutes, plural, other {# dakika}} sürer. Hazır olunca 3D’niz bu sürümden yapılır.",
+        "price": "{size} 3D, 1080p’ye göre daha pahalıdır. Önce fiyatı görürsünüz ve yine de daha küçük bir boyut seçebilirsiniz.",
+        "kept": "Orijinaliniz olduğu gibi kalır; istediğiniz zaman ona dönebilirsiniz."
+      },
+      "size": "Boyut",
+      "originalSize": "Orijinal · {size}",
+      "make": "Daha net yap",
+      "keepOriginal": "Orijinali koru",
+      "useOriginal": "Orijinali kullan",
+      "saveError": "Kaydedilemedi. Tekrar deneyin.",
+      "card": {
+        "title": "Daha net video",
+        "offer": "3D’niz orijinal {from} videonuzdan yapılır. Bunun yerine daha net bir sürümü ücretsiz kullanmak için boyut seçin.",
+        "running": "Daha net {size} sürümü hazırlanıyor. Hazır olunca önizleme yapabilir ve 3D’nizi oluşturabilirsiniz.",
+        "using": "3D’niz daha net {size} sürümünden yapılır.",
+        "failed": "Bu videoyu daha net yapamadık, bu yüzden 3D’niz orijinalinizi kullanıyor. Tekrar denemek için boyut seçin."
+      }
+    },
     "bars": {
       "notice": {
         "removing": {
@@ -2680,6 +2702,7 @@
       "optional": "İsteğe bağlı",
       "status": {
         "analyzing": "Analiz ediliyor…",
+        "sharpeningPercent": "Daha net yapılıyor… %{percent}",
         "analyzingPercent": "Analiz ediliyor… %{percent}",
         "unreadable": "Video okunamadı",
         "waiting": "Bekliyor",

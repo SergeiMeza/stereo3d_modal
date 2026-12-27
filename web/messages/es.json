@@ -2543,6 +2543,28 @@
       "refresh": "Actualizar",
       "restartFailed": "No se pudo reiniciar el análisis. Inténtalo de nuevo."
     },
+    "enhance": {
+      "prompt": {
+        "title": "¿Mejorar primero la nitidez de tu video?",
+        "body": "Tu video es {from}. Podemos crear una versión más nítida y más grande, y usarla para tu 3D. Es gratis.",
+        "time": "Tarda alrededor de {minutes, plural, one {# minuto} other {# minutos}}. Tu 3D partirá de ella cuando esté lista.",
+        "price": "El 3D en {size} cuesta más que en 1080p. Primero ves el precio, y aún puedes elegir un tamaño más pequeño.",
+        "kept": "Tu original se queda como está, y puedes volver a él cuando quieras."
+      },
+      "size": "Tamaño",
+      "originalSize": "Original · {size}",
+      "make": "Hacerlo más nítido",
+      "keepOriginal": "Conservar el original",
+      "useOriginal": "Usar el original",
+      "saveError": "No pudimos guardarlo. Inténtalo de nuevo.",
+      "card": {
+        "title": "Video más nítido",
+        "offer": "Tu 3D se crea a partir de tu video original en {from}. Elige un tamaño para usar una versión más nítida, gratis.",
+        "running": "Creando una versión más nítida en {size}. Podrás ver la vista previa y crear tu 3D cuando esté lista.",
+        "using": "Tu 3D se crea a partir de la versión más nítida en {size}.",
+        "failed": "No pudimos hacer este video más nítido, así que tu 3D usa tu original. Elige un tamaño para intentarlo de nuevo."
+      }
+    },
     "bars": {
       "notice": {
         "removing": {
@@ -2680,6 +2702,7 @@
       "optional": "Opcional",
       "status": {
         "analyzing": "Analizando…",
+        "sharpeningPercent": "Mejorando la nitidez… {percent}%",
         "analyzingPercent": "Analizando… {percent}%",
         "unreadable": "No se pudo leer el video",
         "waiting": "En espera",
