@@ -195,7 +195,9 @@ function ReadyPreviewPanel({
       ? runs.find((c) => c.conversion_id === pick.id)
       : undefined;
   const latest = succeeded[0];
-  const shown = picked ?? latest;
+  // the first preview starts by itself: until one is done, show it being made
+  const making = latest === undefined && runs[0] !== undefined && bandState(runs[0]) === "running" ? runs[0] : undefined;
+  const shown = picked ?? latest ?? making;
   const showPast = (id: string) =>
     setPick(id === latest?.conversion_id ? null : { id, newestAtPick: newestId });
   const downloads = useRunDownloads(shown?.state === "succeeded" ? shown : undefined);

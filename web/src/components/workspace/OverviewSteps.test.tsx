@@ -78,6 +78,16 @@ describe("the steps' states", () => {
     expect(overviewSteps(lifelike())[1].action).toBe("Preview a moment");
   });
 
+  it("a preview being made (the first starts by itself): its progress, not a button to buy another", () => {
+    const p = lifelike({ conversions: [run("lifelike_preview", "processing")] });
+    expect(states(p, { previewFree: false, previewCents: 100 })[1]).toBe("preview:current(Making… 40%)[See progress]");
+    const queued = lifelike({ conversions: [run("lifelike_preview", "paid")] });
+    expect(states(queued)[1]).toBe("preview:current(Waiting in line)[See progress]");
+    // one still at the pay sheet hasn't started
+    const unpaid = lifelike({ conversions: [run("lifelike_preview", "created")] });
+    expect(states(unpaid)[1]).toBe("preview:current(Ready)[Preview a moment]");
+  });
+
   it("a full run in progress: Make 3D is current with its progress, the passed preview is skipped", () => {
     const p = lifelike({ conversions: [run("production", "processing")] });
     expect(states(p)).toEqual(["scenes:done", "preview:skipped", "make:current(Making… 40%)[See progress]", "files:upcoming"]);

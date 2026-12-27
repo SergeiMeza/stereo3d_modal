@@ -1045,10 +1045,13 @@ func (s *Service) refreshAnalyze(ctx context.Context, p *store.Project) (*store.
 		details := s.sourceDetailsOf(ctx, p) // the source details panel (owner 2026-11-07)
 		credit := rates.AnalyzeCreditCents
 		now := time.Now().UTC()
+		won := false
 		updated, uerr := s.Store.UpdateProject(ctx, p.ID, func(pp *store.Project) error {
+			won = false
 			if pp.Analyze.State != store.AnalyzeRunning {
 				return nil // lost a race; the winner already folded results
 			}
+			won = true
 			pp.Analyze.State = store.AnalyzeSucceeded
 			pp.Analyze.CostUSD = job.CostSummary.TotalUSD
 			pp.Analyze.CreditCents = credit
@@ -1092,6 +1095,9 @@ func (s *Service) refreshAnalyze(ctx context.Context, p *store.Project) (*store.
 		}
 		slog.InfoContext(ctx, "analyze succeeded",
 			"project_id", p.ID, "scenes", len(meta.SceneCuts)+1, "cost_usd", job.CostSummary.TotalUSD)
+		if won {
+			s.startAutoPreview(ctx, updated)
+		}
 		return updated, nil
 	case "failed", "canceled":
 		return s.analyzeEnded(ctx, p, cmp.Or(job.Error, "analyze job "+job.Status))

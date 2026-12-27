@@ -304,6 +304,11 @@ type Rates struct {
 	// 2026-11-07): an on-session PaymentIntent, no sheet. Test on; absent
 	// = off (prod until the owner says).
 	OneTapEnabled bool `firestore:"one_tap_enabled"`
+	// AutoPreviewEnabled: an account's first upload starts its free preview
+	// by itself once analyzed (owner 2026-12-27: most people who uploaded
+	// never started one). Needs free_previews_enabled. Test on; absent =
+	// off (prod until the owner says).
+	AutoPreviewEnabled bool `firestore:"auto_preview_enabled"`
 	// ChinaPaymentsEnabled: China mode's own payments (Alipay run pay-now,
 	// hand-off Alipay, Alipay top-up) and plan checkout in China mode
 	// (owner 2026-11-07: off at launch; "Payments in mainland China are
@@ -995,6 +1000,7 @@ func DefaultsFor(env string) *Rates {
 		r.AccountDeleteDelayHours = 48     // the 48-hour wait (owner 2026-11-07), test first
 		r.AdaptivePricingEnabled = true    // Option B (owner 2026-11-07), test first
 		r.OneTapEnabled = true             // BUX-20, test first
+		r.AutoPreviewEnabled = true        // owner 2026-12-27, test first
 	}
 	return r
 }

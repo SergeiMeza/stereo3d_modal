@@ -16,7 +16,7 @@ import type { JSX } from "react";
 
 import { analyzePercent } from "@/components/projects/AnalyzeBadge";
 import { formatCents } from "@/components/steps/money";
-import { methodOf, type Project, type Step } from "@/lib/api/types";
+import { methodOf, type Conversion, type Project, type Step } from "@/lib/api/types";
 import { useT } from "@/lib/i18n/I18nProvider";
 import { EN, type Tr } from "@/lib/i18n/t";
 import { useLiveProject } from "@/lib/live/useLive";
@@ -68,6 +68,18 @@ export interface StepsContext {
   previewCents?: number | null;
 }
 
+/** A run in progress: its status line and the way to it. */
+function runStatus(run: Conversion, t: Tr): Pick<StepView, "status" | "action"> {
+  const pct = Math.round(Math.min(Math.max(run.progress ?? 0, 0), 1) * 100);
+  const waiting = run.waiting_for_gpu === true || run.state !== "processing";
+  return {
+    status: waiting
+      ? t("workspace.steps.status.waitingInLine")
+      : t("workspace.steps.status.makingPercent", { percent: String(pct) }),
+    action: t("workspace.steps.action.seeProgress"),
+  };
+}
+
 export function overviewSteps(project: Project, opts: StepsContext = {}, t: Tr = EN): StepView[] {
   const method = methodOf(project) === "classic" ? "classic" : "lifelike";
   const flow = FLOWS[method];
@@ -76,6 +88,9 @@ export function overviewSteps(project: Project, opts: StepsContext = {}, t: Tr =
   const active = fullRuns.find((c) => ACTIVE.has(c.state)) ?? null;
   const running = active !== null;
   const made = fullRuns.some((c) => c.state === "succeeded");
+  // a preview being made (the first one starts by itself): its progress,
+  // never a button that would sell another
+  const previewing = runs.find((c) => c.step === "lifelike_preview" && (c.state === "paid" || c.state === "processing")) ?? null;
   const analyzed = project.analyze.state === "succeeded" && !!project.probe;
   const scenesDone = analyzed && !!project.scenes;
   const ran = (step?: Step) => step !== undefined && runs.some((c) => c.step === step && c.state === "succeeded");
@@ -116,6 +131,7 @@ export function overviewSteps(project: Project, opts: StepsContext = {}, t: Tr =
                 };
       }
       case "preview":
+        if (previewing) return { ...base, state: "current", ...runStatus(previewing, t) };
         return {
           ...base,
           state: "current",
@@ -127,18 +143,7 @@ export function overviewSteps(project: Project, opts: StepsContext = {}, t: Tr =
               : t("workspace.steps.action.preview"),
         };
       case "make": {
-        if (running && active) {
-          const pct = Math.round(Math.min(Math.max(active.progress ?? 0, 0), 1) * 100);
-          const waiting = active.waiting_for_gpu === true || active.state !== "processing";
-          return {
-            ...base,
-            state: "current",
-            status: waiting
-              ? t("workspace.steps.status.waitingInLine")
-              : t("workspace.steps.status.makingPercent", { percent: String(pct) }),
-            action: t("workspace.steps.action.seeProgress"),
-          };
-        }
+        if (running && active) return { ...base, state: "current", ...runStatus(active, t) };
         return {
           ...base,
           state: "current",

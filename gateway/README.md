@@ -791,6 +791,14 @@ test only (pricing proposal 2026-11, BL-19, owner-approved for test).
   `month` (Pro Monthly, Lifetime's calendar month, Business, Studio),
   `year` (Pro Yearly), `pass` (a pass's whole run), `first_project`
   (non-subscribers, no `resets_at`). `resets_at` is the period's end.
+- **Automatic first preview** (`auto_preview_enabled`, owner 2026-12-27;
+  test on, prod off until set): when an account's first upload finishes its
+  analysis, the gateway starts that free preview itself: 5 s from the
+  poster frame (the first that isn't black), the best quality the video
+  reaches. It is the same free preview the button gives, taken and given
+  back the same way, never a charge, once per account; the run has
+  `auto_started`. Skipped when anything is in the way (blocked or owing
+  account, runs already there, too short a video): the button stays.
 - **Plans**: `POST /v1/billing/plan {plan: business|studio, ui}` →
   subscription-mode Checkout (`{checkout, url?, plan, publishable_key}`;
   409 `plan_active`); `POST /v1/billing/plan/cancel {resume?}`.

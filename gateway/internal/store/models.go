@@ -471,12 +471,15 @@ type Conversion struct {
 	Env string `firestore:"env" json:"-"`
 	// Sample: the sample project's finished run; Outputs hold public URLs
 	// of shared files, not keys (sample.go).
-	Sample    bool   `firestore:"sample,omitempty" json:"sample,omitempty"`
-	State     string `firestore:"state" json:"state"`
-	Kind      string `firestore:"kind" json:"kind"`                                 // "video" | "image"
-	ProjectID string `firestore:"project_id,omitempty" json:"project_id,omitempty"` // pro pipeline
-	Step      string `firestore:"step,omitempty" json:"step,omitempty"`
-	Method    string `firestore:"method,omitempty" json:"method,omitempty"` // "" = classic
+	Sample bool `firestore:"sample,omitempty" json:"sample,omitempty"`
+	// AutoStarted: the free preview the server started for a first upload
+	// (auto_preview.go), not the customer.
+	AutoStarted bool   `firestore:"auto_started,omitempty" json:"-"`
+	State       string `firestore:"state" json:"state"`
+	Kind        string `firestore:"kind" json:"kind"`                                 // "video" | "image"
+	ProjectID   string `firestore:"project_id,omitempty" json:"project_id,omitempty"` // pro pipeline
+	Step        string `firestore:"step,omitempty" json:"step,omitempty"`
+	Method      string `firestore:"method,omitempty" json:"method,omitempty"` // "" = classic
 	// Workspace: the Modal workspace the run goes to, its project's
 	// (S3D-40); "" = the default.
 	Workspace string            `firestore:"workspace,omitempty" json:"-"`
