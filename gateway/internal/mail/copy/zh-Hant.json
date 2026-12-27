@@ -220,5 +220,11 @@
   "label.videoLifelike": "Lifelike 3D 影片",
   "e1.bodyLifelike": "謝謝！我們已開始製作您的 Lifelike 3D 影片。完成後，您可以在專案中找到它。",
   "e1.consentLifelike": "您要求我們立即開始，因此在您的 Lifelike 3D 影片完成時，取消的權利即告結束。",
-  "common.reason.readyLifelike": "您收到這封郵件，是因為您的 Lifelike 3D 影片已完成。您可以在「帳號」中關閉這類郵件。"
+  "common.reason.readyLifelike": "您收到這封郵件，是因為您的 Lifelike 3D 影片已完成。您可以在「帳號」中關閉這類郵件。",
+  "preview.subject": "您的免費 3D 預覽已完成",
+  "preview.preheader": "以 3D 觀看您影片中的幾秒鐘。",
+  "preview.body": "我們用 {name} 製作了一段免費預覽：幾秒鐘的 3D 畫面。您可以在此螢幕或頭戴裝置上觀看。",
+  "preview.button": "觀看預覽",
+  "preview.next": "喜歡嗎？您可以將整部影片製作成 3D。付款前會顯示價格。",
+  "common.reason.preview": "您收到這封郵件，是因為您的第一個 3D 預覽已完成。您可以在「帳號」中關閉這類郵件。"
 }

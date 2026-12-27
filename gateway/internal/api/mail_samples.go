@@ -70,6 +70,7 @@ func mailSamples(site string) []mailSample {
 		{"E1 lifelike", "runs", "web", orderConfirmationMail(life, amountText(jpy, 319), project, true)},
 		{"E1 classic", "runs", "web", orderConfirmationMail(classic, "$4.50", project, true)},
 		{"E1 business", "runs", "web", orderConfirmationMail(life4k, "$27.00", project, false)},
+		{"PR preview", "runs", "web", previewMail(life.Name, project+"#tab=preview")},
 		{"RD lifelike", "runs", "web", readyMail([]readyItem{{Run: life, Paid: readyPaid{Amount: amountText(jpy, 319)}}}, &keep, project)},
 		{"RD classic", "runs", "web", readyMail([]readyItem{{Run: classic, Paid: readyPaid{Source: "balance"}}}, &keep, project)},
 		{"RD batch", "runs", "web", readyMail([]readyItem{

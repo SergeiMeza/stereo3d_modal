@@ -220,5 +220,11 @@
   "label.videoLifelike": "Lifelike 3D動画",
   "e1.bodyLifelike": "ありがとうございます！Lifelike 3D動画の作成を開始しました。完成したらプロジェクトに表示されます。",
   "e1.consentLifelike": "すぐに開始するようご依頼いただいたため、Lifelike 3D動画が完成した時点でキャンセルする権利はなくなります。",
-  "common.reason.readyLifelike": "Lifelike 3D動画が完成したため、このメールをお送りしています。このメールは「アカウント」でオフにできます。"
+  "common.reason.readyLifelike": "Lifelike 3D動画が完成したため、このメールをお送りしています。このメールは「アカウント」でオフにできます。",
+  "preview.subject": "無料の3Dプレビューが完成しました",
+  "preview.preheader": "動画の数秒を3Dでご覧ください。",
+  "preview.body": "{name}から数秒間の無料3Dプレビューを作成しました。この画面、またはヘッドセットでご覧ください。",
+  "preview.button": "プレビューを見る",
+  "preview.next": "気に入ったら、動画全体を3Dにできます。料金はお支払いの前に表示されます。",
+  "common.reason.preview": "最初の3Dプレビューが完成したため、このメールをお送りしています。このメールは「アカウント」でオフにできます。"
 }

@@ -220,5 +220,11 @@
   "label.videoLifelike": "Lifelike 3D 영상",
   "e1.bodyLifelike": "감사합니다! Lifelike 3D 영상을 만들기 시작했어요. 완성되면 프로젝트에서 확인할 수 있어요.",
   "e1.consentLifelike": "바로 시작해 달라고 요청하셨기 때문에, Lifelike 3D 영상이 완성되면 취소할 수 있는 권리가 끝나요.",
-  "common.reason.readyLifelike": "Lifelike 3D 영상이 완성되어 이 메일을 보내 드려요. 이 메일은 '계정'에서 끌 수 있어요."
+  "common.reason.readyLifelike": "Lifelike 3D 영상이 완성되어 이 메일을 보내 드려요. 이 메일은 '계정'에서 끌 수 있어요.",
+  "preview.subject": "무료 3D 미리보기가 완성됐어요",
+  "preview.preheader": "영상의 몇 초를 3D로 감상하세요.",
+  "preview.body": "{name} 영상의 몇 초를 무료 3D 미리보기로 만들었어요. 이 화면이나 헤드셋에서 감상하세요.",
+  "preview.button": "미리보기 보기",
+  "preview.next": "마음에 드시나요? 영상 전체를 3D로 만들 수 있어요. 가격은 결제 전에 표시돼요.",
+  "common.reason.preview": "첫 3D 미리보기가 완성되어 이 메일을 보내 드려요. 이 메일은 '계정'에서 끌 수 있어요."
 }

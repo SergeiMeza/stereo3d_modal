@@ -309,6 +309,10 @@ type Rates struct {
 	// never started one). Needs free_previews_enabled. Test on; absent =
 	// off (prod until the owner says).
 	AutoPreviewEnabled bool `firestore:"auto_preview_enabled"`
+	// PreviewReadyMailEnabled: the mail that says an automatic first preview
+	// is ready, to people who haven't opened it (owner 2026-12-27). Test on;
+	// absent = off (prod until the owner has read the text).
+	PreviewReadyMailEnabled bool `firestore:"preview_ready_mail_enabled"`
 	// ChinaPaymentsEnabled: China mode's own payments (Alipay run pay-now,
 	// hand-off Alipay, Alipay top-up) and plan checkout in China mode
 	// (owner 2026-11-07: off at launch; "Payments in mainland China are
@@ -1001,6 +1005,7 @@ func DefaultsFor(env string) *Rates {
 		r.AdaptivePricingEnabled = true    // Option B (owner 2026-11-07), test first
 		r.OneTapEnabled = true             // BUX-20, test first
 		r.AutoPreviewEnabled = true        // owner 2026-12-27, test first
+		r.PreviewReadyMailEnabled = true   // owner 2026-12-27, test first
 	}
 	return r
 }

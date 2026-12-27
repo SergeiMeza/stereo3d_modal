@@ -799,6 +799,11 @@ test only (pricing proposal 2026-11, BL-19, owner-approved for test).
   back the same way, never a charge, once per account; the run has
   `auto_started`. Skipped when anything is in the way (blocked or owing
   account, runs already there, too short a video): the button stays.
+- **"Your free 3D preview is ready" mail** (PR, `preview_ready_mail_enabled`;
+  test on, prod off until set): one per account, ever, 10 minutes after an
+  automatic preview finishes, skipped when it was opened (a `/plays` or
+  download row), a full video was started, or "3D video ready" emails are
+  off.
 - **Plans**: `POST /v1/billing/plan {plan: business|studio, ui}` →
   subscription-mode Checkout (`{checkout, url?, plan, publishable_key}`;
   409 `plan_active`); `POST /v1/billing/plan/cancel {resume?}`.

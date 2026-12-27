@@ -220,5 +220,11 @@
   "label.videoLifelike": "Lifelike 3D video",
   "e1.bodyLifelike": "Teşekkürler! Lifelike 3D videonuzu hazırlamaya başladık. Hazır olduğunda onu projenizde bulacaksınız.",
   "e1.consentLifelike": "Hemen başlamamızı istediniz; bu nedenle Lifelike 3D videonuz hazır olduğunda iptal etme hakkınız sona erer.",
-  "common.reason.readyLifelike": "Bu e-postayı Lifelike 3D videonuz tamamlandığı için alıyorsunuz. Bu e-postaları Hesap bölümünden kapatabilirsiniz."
+  "common.reason.readyLifelike": "Bu e-postayı Lifelike 3D videonuz tamamlandığı için alıyorsunuz. Bu e-postaları Hesap bölümünden kapatabilirsiniz.",
+  "preview.subject": "Ücretsiz 3D önizlemeniz hazır",
+  "preview.preheader": "Videonuzun birkaç saniyesini 3D olarak izleyin.",
+  "preview.body": "{name} videosundan ücretsiz bir önizleme hazırladık: birkaç saniyesi 3D olarak. Bu ekranda veya başlığınızda izleyin.",
+  "preview.button": "Önizlemeyi izle",
+  "preview.next": "Beğendiniz mi? Videonun tamamını 3D yapabilirsiniz. Fiyatı ödemeden önce görürsünüz.",
+  "common.reason.preview": "Bu e-postayı ilk 3D önizlemeniz tamamlandığı için alıyorsunuz. Bu e-postaları Hesap bölümünden kapatabilirsiniz."
 }

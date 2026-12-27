@@ -220,5 +220,11 @@
   "label.videoLifelike": "Lifelike 3D-Video",
   "e1.bodyLifelike": "Danke! Wir haben mit deinem Lifelike 3D-Video angefangen. Du findest es in deinem Projekt, sobald es fertig ist.",
   "e1.consentLifelike": "Du hast uns gebeten, sofort zu starten. Daher endet dein Recht zum Abbrechen, sobald dein Lifelike 3D-Video fertig ist.",
-  "common.reason.readyLifelike": "Du bekommst diese E-Mail, weil dein Lifelike 3D-Video fertig ist. Du kannst diese E-Mails unter Konto ausschalten."
+  "common.reason.readyLifelike": "Du bekommst diese E-Mail, weil dein Lifelike 3D-Video fertig ist. Du kannst diese E-Mails unter Konto ausschalten.",
+  "preview.subject": "Deine kostenlose 3D-Vorschau ist fertig",
+  "preview.preheader": "Sieh dir ein paar Sekunden deines Videos in 3D an.",
+  "preview.body": "Wir haben eine kostenlose Vorschau aus {name} erstellt: ein paar Sekunden davon in 3D. Sieh sie dir auf diesem Bildschirm oder auf deinem Headset an.",
+  "preview.button": "Vorschau ansehen",
+  "preview.next": "Gefällt sie dir? Du kannst das ganze Video in 3D erstellen. Den Preis siehst du, bevor du bezahlst.",
+  "common.reason.preview": "Du bekommst diese E-Mail, weil deine erste 3D-Vorschau fertig ist. Du kannst diese E-Mails unter Konto ausschalten."
 }

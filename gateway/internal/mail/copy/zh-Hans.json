@@ -220,5 +220,11 @@
   "label.videoLifelike": "Lifelike 3D 视频",
   "e1.bodyLifelike": "谢谢！我们已开始生成你的 Lifelike 3D 视频。完成后，你可以在项目中找到它。",
   "e1.consentLifelike": "你要求我们立即开始，因此你的 Lifelike 3D 视频完成后，取消的权利即告结束。",
-  "common.reason.readyLifelike": "你收到此邮件，是因为你的 Lifelike 3D 视频已完成。你可以在“账户”中关闭这类邮件。"
+  "common.reason.readyLifelike": "你收到此邮件，是因为你的 Lifelike 3D 视频已完成。你可以在“账户”中关闭这类邮件。",
+  "preview.subject": "你的免费 3D 预览已完成",
+  "preview.preheader": "以 3D 观看你视频中的几秒钟。",
+  "preview.body": "我们用 {name} 制作了一段免费预览：几秒钟的 3D 画面。你可以在此屏幕或头显上观看。",
+  "preview.button": "观看预览",
+  "preview.next": "喜欢吗？你可以将整个视频制作成 3D。付款前会显示价格。",
+  "common.reason.preview": "你收到此邮件，是因为你的第一个 3D 预览已完成。你可以在“账户”中关闭这类邮件。"
 }

@@ -76,6 +76,10 @@ func (s *Service) deferredMailSweep(ctx context.Context, now time.Time) int {
 			}
 		case readyKind:
 			readyUIDs[m.UID] = true
+		case previewKind:
+			if s.sendPreviewMail(ctx, m) {
+				sent++
+			}
 		}
 	}
 	for uid := range readyUIDs {
