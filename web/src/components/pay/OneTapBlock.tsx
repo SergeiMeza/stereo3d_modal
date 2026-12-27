@@ -22,6 +22,7 @@ export function OneTapBlock({
   busy,
   disabled = false,
   notice,
+  line,
   tone = "info",
   big = false,
   onTap,
@@ -33,6 +34,9 @@ export function OneTapBlock({
   busy: boolean;
   disabled?: boolean;
   notice?: string | null;
+  /** a line under the button (a run's: when the right to cancel ends, as on
+   * the pay sheet); none when paying for work already done */
+  line?: string;
   tone?: "info" | "error";
   big?: boolean;
   onTap: () => void;
@@ -68,6 +72,11 @@ export function OneTapBlock({
           className={`text-sm ${tone === "error" ? "text-red-400" : "text-fg-muted"}`}
         >
           {notice}
+        </p>
+      ) : null}
+      {line ? (
+        <p data-testid="one-tap-line" className={`text-fg-muted ${big ? "text-base" : "text-xs"}`}>
+          {line}
         </p>
       ) : null}
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-sm">

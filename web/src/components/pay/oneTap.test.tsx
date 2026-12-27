@@ -119,6 +119,10 @@ describe("one-tap on a pay-first run (BUX-20)", () => {
     const button = await oneTapButton();
     expect(button.textContent).toMatch(/^Pay US\$[\d.,]+ with Visa •••• 4242$/);
     expect(screen.getByTestId("one-tap-change").getAttribute("href")).toBe("/account/billing#payment-methods");
+    // the pay sheet's line, which one tap skips
+    expect(screen.getByTestId("one-tap-line").textContent).toBe(
+      "By paying, you ask us to start now, and your right to cancel ends when your 3D video is ready.",
+    );
     expect(screen.queryByTestId("quote-local-note")).toBeNull();
     fireEvent.click(button);
     await waitFor(() => expect(lastRun()?.state).toBe("paid"));

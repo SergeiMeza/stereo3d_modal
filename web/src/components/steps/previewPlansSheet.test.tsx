@@ -3,7 +3,8 @@
  * free preview, so "free previews used" is true while it's being made. The
  * plans sheet must not cover it: not then, nor when they come back to it.
  */
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { http, HttpResponse } from "msw";
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 
 import type { Conversion, Project } from "@/lib/api/types";
@@ -28,6 +29,8 @@ vi.mock("@/components/plans/PlansSheet", () => ({
 
 const PID = (projectFixture as { project_id: string }).project_id;
 
+const GATEWAY = process.env.NEXT_PUBLIC_GATEWAY_URL ?? "http://localhost:8787";
+
 beforeAll(() => server.listen({ onUnhandledRequest: "bypass" }));
 beforeEach(() => {
   mockDb.tierPricing = true;
@@ -36,9 +39,15 @@ beforeEach(() => {
   mockDb.gpuWaitPolls = Number.MAX_SAFE_INTEGER;
   resetPricingCache();
   trigger.mockClear();
+  server.use(
+    http.get(`${GATEWAY}/v1/conversions/:id/downloads`, () =>
+      HttpResponse.json({ downloads: { sbs: "https://example.test/p.mp4" }, expires_in: 3600 }),
+    ),
+  );
 });
 afterEach(() => {
   cleanup();
+  server.resetHandlers();
   act(() => clearStepQuotes());
   mockDb.reset();
   resetPricingCache();
@@ -57,6 +66,7 @@ function preview(state: Conversion["state"]): Conversion {
 function show(conversions: Conversion[]) {
   const p = mockDb.projects.get(PID)!;
   p.method = "lifelike";
+  for (const c of conversions) mockDb.conversions.set(c.conversion_id, structuredClone(c));
   const project = structuredClone({ ...p, conversions }) as Project;
   render(
     <AuthProvider>
@@ -75,4 +85,29 @@ it.each(["processing", "succeeded"] as const)("the first preview, %s: no plans s
   if (state === "processing") expect((await screen.findByTestId("preview-unfinished")).textContent).toContain("being made");
   await new Promise((r) => setTimeout(r, 1500)); // the quote is in by now
   expect(trigger).not.toHaveBeenCalledWith(true);
+});
+
+it("a finished preview: the sheet waits until it has played through once", async () => {
+  show([preview("succeeded")]);
+  const video = (await screen.findByTestId("lifelike-preview-video", {}, { timeout: 4000 })) as HTMLVideoElement;
+  Object.defineProperty(video, "duration", { configurable: true, value: 5 });
+  const at = (t: number) => {
+    Object.defineProperty(video, "currentTime", { configurable: true, value: t });
+    fireEvent.timeUpdate(video);
+  };
+  await new Promise((r) => setTimeout(r, 1200)); // the quote is in by now
+  at(1);
+  at(4.8);
+  expect(trigger).not.toHaveBeenCalledWith(true);
+  at(0.2); // looped
+  await waitFor(() => expect(trigger).toHaveBeenLastCalledWith(true));
+});
+
+it("a finished preview: the sheet comes when they set up another one", async () => {
+  show([preview("succeeded")]);
+  const quick = await screen.findByText("Quick look");
+  await new Promise((r) => setTimeout(r, 1200));
+  expect(trigger).not.toHaveBeenCalledWith(true);
+  fireEvent.click(quick);
+  await waitFor(() => expect(trigger).toHaveBeenLastCalledWith(true), { timeout: 4000 });
 });

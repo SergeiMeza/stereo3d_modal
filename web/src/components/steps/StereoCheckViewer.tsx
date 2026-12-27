@@ -82,10 +82,13 @@ export function StereoCheckViewer({
   aspect,
   mode,
   onPlay,
+  onPlayedThrough,
 }: {
   url: string;
   /** 00081: the clip started playing */
   onPlay?: () => void;
+  /** the clip reached its end once (it loops, so there's no "ended") */
+  onPlayedThrough?: () => void;
   /** one eye's width / height */
   aspect: number;
   mode: CheckMode;
@@ -93,6 +96,7 @@ export function StereoCheckViewer({
   const t = useT();
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const nearEnd = useRef(false);
   const [scratch] = useState(() =>
     typeof document === "undefined" ? null : document.createElement("canvas"),
   );
@@ -125,6 +129,15 @@ export function StereoCheckViewer({
         key={url}
         src={url}
         onPlay={onPlay}
+        onTimeUpdate={(e) => {
+          const { currentTime, duration } = e.currentTarget;
+          if (!(duration > 0)) return;
+          if (duration - currentTime < 0.6) nearEnd.current = true;
+          else if (nearEnd.current && currentTime < duration / 2) {
+            nearEnd.current = false;
+            onPlayedThrough?.();
+          }
+        }}
         autoPlay
         loop
         muted

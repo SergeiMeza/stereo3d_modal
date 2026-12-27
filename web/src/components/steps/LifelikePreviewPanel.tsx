@@ -160,6 +160,9 @@ function ReadyPreviewPanel({
   const gateway = useGateway();
   // 00081: one play per preview file and page visit
   const played = useRef(new Set<string>());
+  // the plans sheet waits for one of these (see usePlansSheet below)
+  const [watched, setWatched] = useState(false);
+  const [settingUp, setSettingUp] = useState(false);
   // null = the best quality the video reaches (the Overview prices that)
   const [chosenPreset, setPreset] = useState<Preset | null>(null);
   const [seconds, setSeconds] = useState<number>(LIFELIKE_PREVIEW_SECONDS);
@@ -196,8 +199,8 @@ function ReadyPreviewPanel({
       : undefined;
   const latest = succeeded[0];
   // the first preview starts by itself: until one is done, show it being made
-  const making = latest === undefined && runs[0] !== undefined && bandState(runs[0]) === "running" ? runs[0] : undefined;
-  const shown = picked ?? latest ?? making;
+  const first = latest === undefined && runs[0] !== undefined && bandState(runs[0]) === "running" ? runs[0] : undefined;
+  const shown = picked ?? latest ?? first;
   const showPast = (id: string) =>
     setPick(id === latest?.conversion_id ? null : { id, newestAtPick: newestId });
   const downloads = useRunDownloads(shown?.state === "succeeded" ? shown : undefined);
@@ -269,10 +272,15 @@ function ReadyPreviewPanel({
     ck.settled &&
     ck.active?.state === "succeeded" &&
     (ck.active.billing?.status === "free_preview" || ck.active.quote.amount_cents === 0);
-  // not over the first preview itself (it starts by itself): neither while
-  // it's made nor when they come back to watch it
-  const usedUp = ck.quote?.free_previews?.remaining === 0 && runs.length !== 1;
-  const plansSheet = usePlansSheet(!project.sample && (freeDone || usedUp));
+  const usedUp = ck.quote?.free_previews?.remaining === 0;
+  // owner 2026-12-27: never over the 3D itself. With a preview here (the
+  // first starts by itself) the sheet waits until it has played through,
+  // or they start setting up another one; never while one is being made.
+  const making = runs.some((c) => bandState(c) === "running");
+  const plansSheet = usePlansSheet(
+    !project.sample &&
+      (runs.length === 0 ? usedUp : (freeDone || usedUp) && !making && (watched || settingUp)),
+  );
   const fpsMissing = fpsChoice.required && fpsChoice.value === null;
   const requestAt = (start: number): StepConversionRequest => ({
     ...plainAt(start),
@@ -287,6 +295,7 @@ function ReadyPreviewPanel({
 
   function change(apply: () => void): void {
     apply();
+    setSettingUp(true);
     ck.invalidate();
   }
 
@@ -398,6 +407,7 @@ function ReadyPreviewPanel({
                 preload="metadata"
                 data-testid="lifelike-preview-video"
                 onPlay={() => logPlay("mvhevc")}
+                onEnded={() => setWatched(true)}
                 className="w-full rounded-md border border-edge bg-black"
               />
             </DownloadGate>
@@ -416,6 +426,7 @@ function ReadyPreviewPanel({
           <DownloadGate verb="play" className={buttonVariants({ variant: "outline", size: "sm" })}>
             <StereoCheckViewer
               onPlay={() => logPlay(output.name)}
+              onPlayedThrough={() => setWatched(true)}
               url={output.url}
               aspect={probe.width / probe.height}
               mode={mode}
@@ -465,7 +476,7 @@ function ReadyPreviewPanel({
         open={plansSheet.open}
         onClose={plansSheet.close}
         preset={preset}
-        reason={freeDone ? "preview_done" : "previews_used"}
+        reason={freeDone || watched ? "preview_done" : "previews_used"}
       />
       <StepReview
         project={project}

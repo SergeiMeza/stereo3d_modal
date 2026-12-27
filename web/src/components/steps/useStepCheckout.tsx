@@ -605,6 +605,7 @@ function OneTapFor({
       busy={busy || waiting}
       disabled={ck.running && going === null}
       notice={notice}
+      line={t("pay.copy.withdrawal")}
       tone={going?.phase === "declined" ? "error" : "info"}
       big={big}
       onTap={() => void ck.payOneTap(request)}
