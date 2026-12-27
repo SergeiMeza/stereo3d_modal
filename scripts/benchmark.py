@@ -20,11 +20,10 @@ from pathlib import Path
 
 import requests
 
-# the test server's key (secrets modal-token-id-test, modal-token-secret-test):
-#   export WORKER_KEY_ID=$(gcloud secrets versions access latest --secret modal-token-id-test)
-#   export WORKER_KEY_SECRET=$(gcloud secrets versions access latest --secret modal-token-secret-test)
+# the test server's key:
+#   export WORKER_KEY=$(gcloud secrets versions access latest --secret worker-key-test)
 http = requests.Session()
-http.headers.update({"Modal-Key": os.environ.get("WORKER_KEY_ID", ""), "Modal-Secret": os.environ.get("WORKER_KEY_SECRET", "")})
+http.headers["X-Worker-Key"] = os.environ.get("WORKER_KEY", "")
 
 DOCS = Path(__file__).resolve().parent.parent / "docs"
 

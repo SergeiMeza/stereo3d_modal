@@ -36,7 +36,7 @@ if APP_ENV == "test":
 
 # Prod is reachable only through the gateway (gateway/): proxy auth makes
 # Modal reject requests without a Modal-Key/Modal-Secret proxy-auth token.
-# Test checks the same two headers itself (app/api/server_key.py).
+# Test checks its own X-Worker-Key instead (app/api/server_key.py).
 # An hour (2026-10-03): a request may wait that long for the API under a
 # burst; the gateway's Modal client allows the same (gateway/internal/modalapi).
 @app.function(image=web_image, secrets=_web_secrets, timeout=3600)

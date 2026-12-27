@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"os"
 	"time"
 )
 
@@ -316,6 +317,9 @@ func (c *Client) do(ctx context.Context, method, path string, body map[string]an
 	if c.tokenID != "" {
 		req.Header.Set("Modal-Key", c.tokenID)
 		req.Header.Set("Modal-Secret", c.tokenSecret)
+	}
+	if k := os.Getenv("WORKER_KEY"); k != "" { // the test workers' own key (app/api/server_key.py)
+		req.Header.Set("X-Worker-Key", k)
 	}
 	resp, err := c.http.Do(req)
 	if err != nil {
