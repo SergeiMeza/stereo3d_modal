@@ -149,7 +149,7 @@ func Load() (*Config, error) {
 		StripeWebhookSecret:  getenv("STRIPE_WEBHOOK_SECRET", ""),
 		StripePublishableKey: getenv("STRIPE_PUBLISHABLE_KEY", ""),
 
-		SlackWebhookURL:       getenv("SLACK_WEBHOOK_URL", ""),
+		SlackWebhookURL:       slackWebhook(env),
 		ReconcileToken:        getenv("RECONCILE_TOKEN", ""),
 		AdminSessionKey:       getenv("ADMIN_SESSION_KEY", ""),
 		RevenueCatWebhookAuth: getenv("REVENUECAT_WEBHOOK_AUTH", ""),
@@ -324,4 +324,14 @@ func splitList(v string) []string {
 		}
 	}
 	return out
+}
+
+// slackWebhook: only production posts to Slack. Both environments shared one
+// channel, and the test gateway's leftovers buried the real alerts
+// (2026-12-28). SLACK_FROM_TEST=1 turns it on elsewhere, to try a message.
+func slackWebhook(env string) string {
+	if env != "prod" && getenv("SLACK_FROM_TEST", "") != "1" {
+		return ""
+	}
+	return getenv("SLACK_WEBHOOK_URL", "")
 }

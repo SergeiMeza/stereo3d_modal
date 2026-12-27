@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http/httptest"
-	"sort"
 	"strings"
 	"time"
 
@@ -35,9 +34,9 @@ import (
 //	plan_credit_missed  a yearly plan's month without its credit → granted
 //
 // Flags 1 and 2 go through E0-2; C8 reads amount_refunded first, so money
-// already refunded is never refunded twice [N9]. Everything else goes to
-// Slack. The report goes to Slack and to reconcile_reports_{env}/{date},
-// which the KPI stack reads. It also deletes download-log rows past 13
+// already refunded is never refunded twice [N9]. The report goes to
+// reconcile_reports_{env}/{date}, which the KPI stack reads. Slack hears
+// from the nightly run only when it found something (m3_slack.go). It also deletes download-log rows past 13
 // months (M8). It runs once a day from the minute reconciler (after 18:00
 // UTC, 03:00 JST), and on demand from svs-admin or the admin API.
 
@@ -90,7 +89,7 @@ func (s *Service) maybeNightly(ctx context.Context) {
 	if err != nil || !ok {
 		return
 	}
-	s.RunM3(ctx, now.Add(-48*time.Hour), false)
+	s.tellNightly(ctx, s.RunM3(ctx, now.Add(-48*time.Hour), false), now)
 }
 
 // RunM3 reconciles PaymentIntents created since `since` and the account's
@@ -111,41 +110,8 @@ func (s *Service) RunM3(ctx context.Context, since time.Time, dryRun bool) *M3Re
 	if err := s.Store.SaveReconcileReport(ctx, rep.ID, rep); err != nil {
 		slog.WarnContext(ctx, "m3 report not saved", "err", err)
 	}
-	s.Slack.Alert(ctx, "reconcile_m3", m3Summary(rep))
 	slog.InfoContext(ctx, "m3 done", "counts", rep.Counts, "errors", len(rep.Errors), "ms", rep.DurationMS)
 	return rep
-}
-
-func m3Summary(r *M3Report) string {
-	keys := make([]string, 0, len(r.Counts))
-	for k := range r.Counts {
-		keys = append(keys, k)
-	}
-	sort.Strings(keys)
-	var parts []string
-	for _, k := range keys {
-		parts = append(parts, fmt.Sprintf("%s %d", k, r.Counts[k]))
-	}
-	head := fmt.Sprintf("M3 reconciliation (%s, since %s): %d PaymentIntents checked", r.Env, r.Since.Format("2 Jan 15:04"), r.Searched)
-	if len(parts) == 0 {
-		head += ", no flags"
-	} else {
-		head += ", flags: " + strings.Join(parts, ", ")
-	}
-	if r.DryRun {
-		head += " (dry run)"
-	}
-	if len(r.Errors) > 0 {
-		head += fmt.Sprintf("; %d checks failed: %s", len(r.Errors), strings.Join(r.Errors, "; "))
-	}
-	for i, f := range r.Flags {
-		if i == 10 {
-			head += fmt.Sprintf("\n… and %d more", len(r.Flags)-10)
-			break
-		}
-		head += fmt.Sprintf("\n• %s %s %s %s", f.Flag, f.Ref, f.Detail, f.Action)
-	}
-	return head
 }
 
 // payRecord is the record a PaymentIntent's metadata names.

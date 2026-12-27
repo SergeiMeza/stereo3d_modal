@@ -365,7 +365,7 @@ func (s *Service) promoGrantPending(ctx context.Context, rec *store.PromoRegrant
 		return
 	}
 	s.linkPromoCase(ctx, rec)
-	if len(left) > 0 {
+	if len(left) > 0 && promoTell(rec.Attempts) {
 		s.Slack.Alert(ctx, "promo_regrant_failed", fmt.Sprintf("%s on `%s`: %d promotional grant(s) not given back (%s): %s; the nightly job retries",
 			promoEventName(rec.ID), rec.UID, len(left), grantsText(left), left[0].Error))
 	}
@@ -379,8 +379,17 @@ func (s *Service) promoFail(ctx context.Context, key, st, step string, err error
 	uid := ""
 	if uerr == nil {
 		uid = rec.UID
+		if !promoTell(rec.Attempts) {
+			return
+		}
 	}
 	s.Slack.Alert(ctx, "promo_regrant_failed", fmt.Sprintf("%s on `%s`: %s failed: %v; the nightly job retries", promoEventName(key), uid, step, err))
+}
+
+// promoTell: the first failure is news, the same one every night is not.
+// After that Slack hears of it on the second try and then once a week.
+func promoTell(attempts int) bool {
+	return attempts <= 2 || attempts%7 == 0
 }
 
 // promoMarkPlanRevoked records the revoke on the plan when its
