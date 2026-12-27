@@ -15,6 +15,8 @@ export function PlansScreen(): JSX.Element {
   const pricing = usePricing();
   return (
     <section className="mx-auto w-full max-w-3xl px-4 py-10">
+      {/* in the HTML before the prices arrive, for search and screen readers */}
+      <h1 className="sr-only">{t("meta.plans.title")}</h1>
       {pricing === null ? (
         <p className="mt-10 text-center text-fg-muted">{t("pricing.plansScreen.loading")}</p>
       ) : pricing.plans ? (

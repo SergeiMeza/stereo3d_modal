@@ -13,6 +13,7 @@ import { DEVICE_PAGES, devicePage } from "@/lib/devices";
 import { FirstTimeHint } from "@/components/onboarding/FirstTimeHint";
 import { getServerTr } from "@/lib/i18n/server";
 import { EN, type Tr } from "@/lib/i18n/t";
+import { pageMetadata } from "@/lib/seo";
 import { SITE_NAME } from "@/lib/site";
 
 export const dynamicParams = false;
@@ -37,14 +38,10 @@ export async function generateMetadata({
 }: {
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
-  const d = devicePage((await params).slug, await requestTr());
+  const t = await requestTr();
+  const d = devicePage((await params).slug, t);
   if (!d) return {};
-  return {
-    title: d.title,
-    description: d.description,
-    alternates: { canonical: `/devices/${d.slug}` },
-    openGraph: { title: d.title, description: d.description, url: `/devices/${d.slug}` },
-  };
+  return pageMetadata(t, { path: `/devices/${d.slug}`, title: d.title, description: d.description });
 }
 
 export default async function DevicePageRoute({

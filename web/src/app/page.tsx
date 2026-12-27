@@ -9,11 +9,13 @@ import type { Metadata } from "next";
 
 import { FEEDBACK_EMAIL } from "@/lib/contact";
 import { LandingContent } from "@/components/landing/LandingContent";
+import { getServerTr } from "@/lib/i18n/server";
+import { pageMetadata } from "@/lib/seo";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 
-export const metadata: Metadata = {
-  alternates: { canonical: "/" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return pageMetadata(await getServerTr(), { path: "/" });
+}
 
 const structuredData = {
   "@context": "https://schema.org",

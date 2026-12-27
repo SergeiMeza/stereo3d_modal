@@ -131,7 +131,7 @@ func (k *slackSink) has(kind string) bool {
 	k.mu.Lock()
 	defer k.mu.Unlock()
 	for _, m := range k.msgs {
-		if strings.Contains(m, "] "+kind) {
+		if strings.Contains(m, "`"+kind+"`") {
 			return true
 		}
 	}

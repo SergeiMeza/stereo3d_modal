@@ -85,6 +85,7 @@ func Build(ctx context.Context, cfg *config.Config) (*Built, error) {
 		GCS:     gcs,
 		Slack:   notify.NewSlack(cfg.SlackWebhookURL, cfg.Env),
 	}
+	svc.Slack.AdminURL = cfg.AdminOrigin()
 	svc.Mail = mail.NewResend(cfg.ResendAPIKey, cfg.ResetMailFrom)
 	svc.RevenueCat = revenuecat.New(cfg.RevenueCatKey)             // S3D-67 Pro check
 	svc.RevenueCat.SetGate(api.RCGate(cfg.Env, svc.Pricing.Rates)) // TEST: allowlisted uids only, reads and writes

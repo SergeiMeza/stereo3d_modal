@@ -2358,10 +2358,13 @@ the E0 invariants. Flags: `no_record` (refunded, late_or_duplicate),
 `open_invoice`, `refund_no_record`, `invoice_overpaid`,
 `run_past_expiry`, `balance_mismatch` (balance ≠ Σ entries, or held ≠ Σ
 holds), `topup_entries` (a paid top-up without exactly one topup entry),
-`leaked_hold` (an open hold on a terminal run). The report goes to Slack
-and to `reconcile_reports_{env}/{id}` `{id, env, since, at, dry_run,
+`leaked_hold` (an open hold on a terminal run). The report goes
+to `reconcile_reports_{env}/{id}` `{id, env, since, at, dry_run,
 payment_intents_searched, counts, flags[{flag, ref, uid, cents, detail,
-action}], errors, downloads_deleted, duration_ms}` for the KPI stack.
+action}], errors, downloads_deleted, duration_ms}` for the KPI stack. Slack hears of a
+night only when it found something: what needs somebody first, the same
+finding once a week; a clean Monday (Tokyo) posts one line, so silence
+never means the check stopped (`m3_slack.go`).
 
 **Block list (H, B11)**: `blocklist_{env}/{fingerprint}` `{fingerprint,
 reason: dispute|efw|manual, source_id, uid, pi, brand, country, by, note,
@@ -2503,7 +2506,11 @@ error). With it:
 4. **Cloud Logging** — filter `jsonPayload.conversion_id="..."` for the
    gateway's request trail.
 5. **Slack** — every failure and every failed capture/cancel (money needing
-   manual follow-up) is posted as it happens.
+   manual follow-up) is posted as it happens, from production only
+   (`SLACK_FROM_TEST=1` turns it on elsewhere). Red needs somebody, yellow is
+   handled for now, green is for the record. Titles and what to do live in
+   `internal/notify/guide.go`; a new kind needs its line there (a test
+   checks). The same words are not posted twice within 6 hours.
 
 Reading a pro-step ticket ("my production looks different / cost more than
 the preview"):
