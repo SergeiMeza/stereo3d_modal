@@ -13,8 +13,10 @@ modal profile activate stereo-crafter-test
 # one-time: push sample inputs to GCS
 modal run scripts/upload_samples.py
 
-# deploy
-modal deploy -m app.main
+# deploy; the version is the live workspace's image builder: the test
+# workspace defaults to an older one (Debian 11, ffmpeg 4.3), whose ffmpeg
+# fails every analysis (2026-12-27)
+APP_ENV=test MODAL_IMAGE_BUILDER_VERSION=2024.10 modal deploy -m app.main
 
 # smoke-test the deployment
 python scripts/smoke_test.py --base-url https://stereo-crafter-test--stereo3d-api-test.modal.run

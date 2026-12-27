@@ -27,6 +27,7 @@ see `notify`).
 
 | Method | Path | Purpose |
 |---|---|---|
+| POST | `/v1/upscale` | a sharper, larger copy of a source, frame-exact, with its sound: `{input_path, level?: "enhance", short_side?: 720-2160}` → `outputs.enhanced`, `metadata.enhanced {width, height, frames, bytes}` |
 | POST | `/v1/analyze` | probe + crop detect + scene detect + filmstrip thumbnails (CPU-only, pro step pipeline) |
 | POST | `/v1/videos` | full 2D→3D video pipeline |
 | POST | `/v1/images` | full 2D→3D image pipeline (single or batch) |

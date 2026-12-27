@@ -47,6 +47,13 @@ print(f"since {START:%Y-%m-%d %H:%M} UTC, now {dt.datetime.now(dt.timezone.utc):
 print("uploads", len(ups), dict(Counter((x.get("analyze") or {}).get("state") for x in ups)))
 print("automatic previews", len(auto), dict(Counter(x["state"] for x in auto)))
 print("  their people who started a full video", len({x["uid"] for x in auto} & {x["uid"] for x in full}))
+asked = [x["enhance"] for x in ups if x.get("enhance")]
+print("sharper copy: asked", len(asked), "answers", dict(Counter(e.get("choice") or "none" for e in asked)),
+      "made", dict(Counter((e.get("state"), e.get("short_side")) for e in asked if e.get("job_id"))),
+      f"cost ${sum(e.get('cost_usd') or 0 for e in asked):.2f}")
+for x in ups:
+    if (x.get("enhance") or {}).get("state") == "failed":
+        print("  look at", x["_id"], "sharper copy", str(x["enhance"].get("error"))[:160])
 print("preview-ready mails", dict(Counter(m.get("outcome") for m in mails if m.get("kind") == "PR")))
 print("full videos", len(full), dict(Counter(x["state"] for x in full)))
 print("mainland China payments started", len(china), dict(Counter(x["state"] for x in china)))
