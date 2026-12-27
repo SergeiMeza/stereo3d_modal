@@ -64,7 +64,11 @@ STRIPE_PMC_WEB="${STRIPE_PMC_WEB:-}"
 
 # Admin passkey sessions (ADR 0135): mounted when admin-session-key-{env}
 # exists, so an env without it still deploys (passkey sessions off there).
-SECRETS="STRIPE_SECRET_KEY=stripe-secret-key-${ENV}:latest,STRIPE_WEBHOOK_SECRET=stripe-webhook-secret-${ENV}:latest,STRIPE_PUBLISHABLE_KEY=stripe-publishable-key-${ENV}:latest,MODAL_TOKEN_ID=modal-token-id:latest,MODAL_TOKEN_SECRET=modal-token-secret:latest,RECONCILE_TOKEN=reconcile-token-${ENV}:latest,SLACK_WEBHOOK_URL=slack-webhook:latest,RESEND_API_KEY=RESEND_API_KEY:latest,RC_API_KEY_V1=RC_API_KEY_V1:latest"
+# The workers' key: prod's is Modal's proxy-auth token, test has its own
+# (checked by the workers themselves), so prod's never goes to test.
+MODAL_SECRETS="modal-token-%s"
+if [[ "$ENV" == "test" ]]; then MODAL_SECRETS="modal-token-%s-test"; fi
+SECRETS="STRIPE_SECRET_KEY=stripe-secret-key-${ENV}:latest,STRIPE_WEBHOOK_SECRET=stripe-webhook-secret-${ENV}:latest,STRIPE_PUBLISHABLE_KEY=stripe-publishable-key-${ENV}:latest,MODAL_TOKEN_ID=${MODAL_SECRETS/\%s/id}:latest,MODAL_TOKEN_SECRET=${MODAL_SECRETS/\%s/secret}:latest,RECONCILE_TOKEN=reconcile-token-${ENV}:latest,SLACK_WEBHOOK_URL=slack-webhook:latest,RESEND_API_KEY=RESEND_API_KEY:latest,RC_API_KEY_V1=RC_API_KEY_V1:latest"
 if gcloud secrets describe "admin-session-key-${ENV}" --project "$PROJECT" >/dev/null 2>&1; then
   SECRETS="${SECRETS},ADMIN_SESSION_KEY=admin-session-key-${ENV}:latest"
 fi

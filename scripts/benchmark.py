@@ -11,6 +11,7 @@ writes docs/BENCHMARKS.md.
 Requires: requests
 """
 
+import os
 import argparse
 import datetime
 import json
@@ -18,6 +19,12 @@ import time
 from pathlib import Path
 
 import requests
+
+# the test server's key (secrets modal-token-id-test, modal-token-secret-test):
+#   export WORKER_KEY_ID=$(gcloud secrets versions access latest --secret modal-token-id-test)
+#   export WORKER_KEY_SECRET=$(gcloud secrets versions access latest --secret modal-token-secret-test)
+http = requests.Session()
+http.headers.update({"Modal-Key": os.environ.get("WORKER_KEY_ID", ""), "Modal-Secret": os.environ.get("WORKER_KEY_SECRET", "")})
 
 DOCS = Path(__file__).resolve().parent.parent / "docs"
 
@@ -54,13 +61,13 @@ IMAGES = [
 
 
 def run_job(base: str, path: str, body: dict, timeout: float = 5400) -> dict:
-    r = requests.post(f"{base}{path}", json=body, timeout=60)
+    r = http.post(f"{base}{path}", json=body, timeout=60)
     r.raise_for_status()
     job_id = r.json()["job_id"]
     print(f"  job {job_id} ← {json.dumps(body)[:100]}")
     start = time.time()
     while time.time() - start < timeout:
-        job = requests.get(f"{base}/v1/jobs/{job_id}", timeout=60).json()
+        job = http.get(f"{base}/v1/jobs/{job_id}", timeout=60).json()
         if job["status"] in ("completed", "failed"):
             print(f"  job {job_id} → {job['status']} in {time.time() - start:.0f}s wall")
             return job

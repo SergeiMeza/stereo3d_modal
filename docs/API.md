@@ -2,7 +2,9 @@
 
 Base URL (test): `https://stereo-crafter-test--stereo3d-api-test.modal.run`
 
-**Auth**: the test deployment is open (direct R&D use). The **prod**
+**Auth**: the test deployment asks for its own key in the same two headers
+(`app/api/server_key.py`; the values are the secrets `modal-token-id-test` and
+`modal-token-secret-test`, and `worker-key` in the Modal workspace). The **prod**
 deployment sets `requires_proxy_auth=True` — requests need
 `Modal-Key`/`Modal-Secret` headers with a workspace proxy-auth token, and in
 practice only the [gateway](../gateway/DESIGN.md) calls it; apps never talk

@@ -8,6 +8,7 @@
 Requires: requests (pip install requests)
 """
 
+import os
 import argparse
 import json
 import sys
@@ -15,11 +16,17 @@ import time
 
 import requests
 
+# the test server's key (secrets modal-token-id-test, modal-token-secret-test):
+#   export WORKER_KEY_ID=$(gcloud secrets versions access latest --secret modal-token-id-test)
+#   export WORKER_KEY_SECRET=$(gcloud secrets versions access latest --secret modal-token-secret-test)
+http = requests.Session()
+http.headers.update({"Modal-Key": os.environ.get("WORKER_KEY_ID", ""), "Modal-Secret": os.environ.get("WORKER_KEY_SECRET", "")})
+
 POLL_SECONDS = 10
 
 
 def submit(base: str, path: str, body: dict) -> str:
-    r = requests.post(f"{base}{path}", json=body, timeout=60)
+    r = http.post(f"{base}{path}", json=body, timeout=60)
     r.raise_for_status()
     data = r.json()
     print(f"→ {path}: job {data['job_id']}")
@@ -29,7 +36,7 @@ def submit(base: str, path: str, body: dict) -> str:
 def wait(base: str, job_id: str, timeout: float = 3600) -> dict:
     start = time.time()
     while time.time() - start < timeout:
-        r = requests.get(f"{base}/v1/jobs/{job_id}", timeout=60)
+        r = http.get(f"{base}/v1/jobs/{job_id}", timeout=60)
         r.raise_for_status()
         job = r.json()
         status = job["status"]
@@ -63,7 +70,7 @@ def main() -> int:
 
     failures = 0
 
-    r = requests.get(f"{base}/health", timeout=30)
+    r = http.get(f"{base}/health", timeout=30)
     print(f"health: {r.status_code} {r.json()}")
     if args.only == "health":
         return 0

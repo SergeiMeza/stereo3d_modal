@@ -26,18 +26,25 @@ from app.stages import video_stereo as _video_stereo  # noqa: F401
 from app.stages import video_stereo_m2svid as _video_stereo_m2svid  # noqa: F401
 
 
+from app.api.server_key import SECRET_NAME, require_key
 from app.common.storage import slack_secret
+
+_web_secrets = [slack_secret]
+if APP_ENV == "test":
+    _web_secrets.append(modal.Secret.from_name(SECRET_NAME))
 
 
 # Prod is reachable only through the gateway (gateway/): proxy auth makes
 # Modal reject requests without a Modal-Key/Modal-Secret proxy-auth token.
-# Test stays open for direct R&D curl workflows.
+# Test checks the same two headers itself (app/api/server_key.py).
 # An hour (2026-10-03): a request may wait that long for the API under a
 # burst; the gateway's Modal client allows the same (gateway/internal/modalapi).
-@app.function(image=web_image, secrets=[slack_secret], timeout=3600)
+@app.function(image=web_image, secrets=_web_secrets, timeout=3600)
 @modal.concurrent(max_inputs=100)
 @modal.asgi_app(label=API_LABEL, requires_proxy_auth=(APP_ENV == "prod"))
 def fastapi_app():
     from app.api.main import web_app
 
+    if APP_ENV == "test":
+        require_key(web_app)
     return web_app
