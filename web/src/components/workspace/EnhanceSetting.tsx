@@ -2,8 +2,9 @@
 
 /**
  * "Make your video sharper first?" (owner 2026-12-27): asked once in a
- * popup when a video below 1080p has been checked, and kept as a card on
- * Overview: ask later, watch it being made, or go back to the original.
+ * popup when a video up to 1080p has been checked, with the size to make it, and
+ * kept as a card on Overview: pick a size later, watch it being made, or go
+ * back to the original.
  * Every answer is saved at once (POST /v1/projects/{id}/enhance).
  */
 
@@ -20,35 +21,72 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Progress } from "@/components/ui/progress";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { track } from "@/lib/analytics";
 import type { EnhanceChoice, EnhanceInfo, Project } from "@/lib/api/types";
 import { useGateway } from "@/lib/api/useGateway";
-import { enhanceAsks, enhanceMinutes, enhancePercent, enhanceRunning } from "@/lib/enhance";
+import { enhanceAsks, enhanceMinutes, enhancePercent, enhanceRunning, sizeName } from "@/lib/enhance";
 import { useT } from "@/lib/i18n/I18nProvider";
 
 function useEnhance(project: Project, onSaved: (p: Project) => void) {
   const gateway = useGateway();
   const t = useT();
-  const [saving, setSaving] = useState<EnhanceChoice | null>(null);
+  const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  async function choose(choice: EnhanceChoice): Promise<void> {
-    if (saving !== null) return;
-    setSaving(choice);
+  async function choose(choice: EnhanceChoice, size?: number): Promise<void> {
+    if (saving) return;
+    setSaving(true);
     setError(null);
     try {
-      onSaved(await gateway.enhanceProject(project.project_id, choice));
+      onSaved(await gateway.enhanceProject(project.project_id, choice, size));
       track(choice === "enhance" ? "enhance_chosen" : "enhance_original");
     } catch {
       setError(t("workspace.enhance.saveError"));
     } finally {
-      setSaving(null);
+      setSaving(false);
     }
   }
   return { saving, error, choose };
 }
 
-function sizes(e: EnhanceInfo): { from: string; to: string } {
-  return { from: `${e.from_short_side}p`, to: `${e.to_short_side}p` };
+const ORIGINAL = "original";
+
+/** The sizes as one segmented control; `original` adds the upload's own. */
+function SizePicker({
+  e,
+  value,
+  original,
+  disabled,
+  onPick,
+}: {
+  e: EnhanceInfo;
+  value: string;
+  original: boolean;
+  disabled: boolean;
+  onPick: (value: string) => void;
+}): JSX.Element {
+  const t = useT();
+  return (
+    <ToggleGroup
+      type="single"
+      value={value}
+      disabled={disabled}
+      aria-label={t("workspace.enhance.size")}
+      className="max-w-full flex-wrap"
+      onValueChange={(v) => (v === "" || v === value ? undefined : onPick(v))}
+    >
+      {original ? (
+        <ToggleGroupItem value={ORIGINAL}>
+          {t("workspace.enhance.originalSize", { size: sizeName(e.from_short_side) })}
+        </ToggleGroupItem>
+      ) : null}
+      {e.sizes.map((s) => (
+        <ToggleGroupItem key={s} value={String(s)}>
+          {sizeName(s)}
+        </ToggleGroupItem>
+      ))}
+    </ToggleGroup>
+  );
 }
 
 interface EnhanceProps {
@@ -62,18 +100,25 @@ export function EnhancePrompt({ project, onProjectChanged }: EnhanceProps): JSX.
   const t = useT();
   const { saving, error, choose } = useEnhance(project, onProjectChanged);
   const e = project.enhance;
+  const [picked, setPicked] = useState<string | null>(null);
   if (!e || !enhanceAsks(project)) return null;
+  const size = Number(picked ?? e.sizes[0]);
   return (
     <Dialog open onOpenChange={(open) => (open ? undefined : void choose("original"))}>
       <DialogContent data-testid="enhance-prompt" className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{t("workspace.enhance.prompt.title")}</DialogTitle>
-          <DialogDescription>{t("workspace.enhance.prompt.body", sizes(e))}</DialogDescription>
+          <DialogDescription>{t("workspace.enhance.prompt.body", { from: sizeName(e.from_short_side) })}</DialogDescription>
         </DialogHeader>
+        <div className="flex flex-col gap-2">
+          <span className="text-sm text-fg">{t("workspace.enhance.size")}</span>
+          <SizePicker e={e} value={String(size)} original={false} disabled={saving} onPick={setPicked} />
+        </div>
         <ul className="flex list-disc flex-col gap-1 ps-5 text-sm text-fg-muted">
           <li>
-            {t("workspace.enhance.prompt.time", { minutes: enhanceMinutes(project.probe?.num_frames ?? 0) })}
+            {t("workspace.enhance.prompt.time", { minutes: enhanceMinutes(project.probe?.num_frames ?? 0, e.from_short_side) })}
           </li>
+          {size > 1080 ? <li>{t("workspace.enhance.prompt.price", { size: sizeName(size) })}</li> : null}
           <li>{t("workspace.enhance.prompt.kept")}</li>
         </ul>
         {error !== null && (
@@ -82,10 +127,10 @@ export function EnhancePrompt({ project, onProjectChanged }: EnhanceProps): JSX.
           </p>
         )}
         <DialogFooter>
-          <Button variant="outline" disabled={saving !== null} onClick={() => void choose("original")}>
+          <Button variant="outline" disabled={saving} onClick={() => void choose("original")}>
             {t("workspace.enhance.keepOriginal")}
           </Button>
-          <Button disabled={saving !== null} onClick={() => void choose("enhance")}>
+          <Button disabled={saving} onClick={() => void choose("enhance", size)}>
             {t("workspace.enhance.make")}
           </Button>
         </DialogFooter>
@@ -95,25 +140,23 @@ export function EnhancePrompt({ project, onProjectChanged }: EnhanceProps): JSX.
 }
 
 /** The switch, on Overview; also shown in place of a step while the copy
- * is being made. */
+ * is being made. Picking a size makes it, or goes back to it. */
 export function EnhanceCard({ project, onProjectChanged }: EnhanceProps): JSX.Element | null {
   const t = useT();
   const { saving, error, choose } = useEnhance(project, onProjectChanged);
   const e = project.enhance;
   if (!e || project.sample) return null;
   const running = enhanceRunning(project);
-  const ready = e.state === "succeeded";
-  if (!ready && !running && !e.available) return null;
-  const failed = e.state === "failed" && e.choice === "enhance";
+  if (!running && !e.available && e.state !== "succeeded") return null;
+  const from = sizeName(e.from_short_side);
+  const size = sizeName(e.short_side || e.sizes[0]);
   const text = running
-    ? t("workspace.enhance.card.running")
-    : failed
+    ? t("workspace.enhance.card.running", { size })
+    : e.state === "failed" && e.choice === "enhance"
       ? t("workspace.enhance.card.failed")
       : e.in_use
-        ? t("workspace.enhance.card.using", sizes(e))
-        : ready
-          ? t("workspace.enhance.card.ready", sizes(e))
-          : t("workspace.enhance.card.offer", sizes(e));
+        ? t("workspace.enhance.card.using", { size })
+        : t("workspace.enhance.card.offer", { from });
   const pct = enhancePercent(e);
   return (
     <section
@@ -123,39 +166,23 @@ export function EnhanceCard({ project, onProjectChanged }: EnhanceProps): JSX.El
       <h3 className="text-sm font-medium text-fg">{t("workspace.enhance.card.title")}</h3>
       <p className="text-sm text-fg-muted">{text}</p>
       {running ? (
-        <div className="flex items-center gap-3">
-          <Progress value={pct} aria-label={t("workspace.enhance.card.title")} className="flex-1" />
-          <span className="font-mono text-xs text-fg-muted">{pct}%</span>
-        </div>
-      ) : null}
-      {ready ? (
-        <div role="group" aria-label={t("workspace.enhance.card.title")} className="flex flex-wrap gap-2">
-          {(["enhance", "original"] as const).map((c) => {
-            const on = (c === "enhance") === e.in_use;
-            return (
-              <Button
-                key={c}
-                size="sm"
-                variant={on ? "default" : "outline"}
-                aria-pressed={on}
-                disabled={saving !== null}
-                onClick={() => (on ? undefined : void choose(c))}
-              >
-                {t(c === "enhance" ? "workspace.enhance.useSharper" : "workspace.enhance.useOriginal")}
-              </Button>
-            );
-          })}
-        </div>
+        <>
+          <div className="flex items-center gap-3">
+            <Progress value={pct} aria-label={t("workspace.enhance.card.title")} className="flex-1" />
+            <span className="font-mono text-xs text-fg-muted">{pct}%</span>
+          </div>
+          <Button size="sm" variant="outline" className="w-fit" disabled={saving} onClick={() => void choose("original")}>
+            {t("workspace.enhance.useOriginal")}
+          </Button>
+        </>
       ) : (
-        <Button
-          size="sm"
-          variant="outline"
-          className="w-fit"
-          disabled={saving !== null}
-          onClick={() => void choose(running ? "original" : "enhance")}
-        >
-          {t(running ? "workspace.enhance.useOriginal" : failed ? "workspace.enhance.retry" : "workspace.enhance.make")}
-        </Button>
+        <SizePicker
+          e={e}
+          value={e.in_use ? String(e.short_side) : ORIGINAL}
+          original
+          disabled={saving}
+          onPick={(v) => void (v === ORIGINAL ? choose("original") : choose("enhance", Number(v)))}
+        />
       )}
       {error !== null && (
         <p role="alert" className="text-xs text-destructive">

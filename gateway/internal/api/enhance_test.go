@@ -1,11 +1,13 @@
 package api
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -24,6 +26,7 @@ type enhanceWorker struct {
 	mu       sync.Mutex
 	submits  int
 	input    string
+	short    int
 	status   string // of the copy
 	frames   int
 	w, h     int // of the upload
@@ -44,9 +47,10 @@ func enhanceFixture(t *testing.T) (*Service, string, *enhanceWorker, func() *sto
 		case r.URL.Path == "/v1/upscale":
 			var b struct {
 				Input string `json:"input_path"`
+				Short int    `json:"short_side"`
 			}
 			json.NewDecoder(r.Body).Decode(&b)
-			fw.submits, fw.input = fw.submits+1, b.Input
+			fw.submits, fw.input, fw.short = fw.submits+1, b.Input, b.Short
 			out = map[string]any{"job_id": "e1e1e1e1e1e1", "status": "pending"}
 		case r.Method == http.MethodDelete:
 			fw.canceled++
@@ -73,10 +77,11 @@ func enhanceFixture(t *testing.T) (*Service, string, *enhanceWorker, func() *sto
 	return s, uid, fw, upload
 }
 
-func enhanceCall(t *testing.T, s *Service, uid, id, choice string) (int, map[string]any) {
+func enhanceCall(t *testing.T, s *Service, uid, id, choice string, short ...int) (int, map[string]any) {
 	t.Helper()
+	raw, _ := json.Marshal(map[string]any{"choice": choice, "short_side": append(short, 0)[0]})
 	w := httptest.NewRecorder()
-	s.HandleEnhance(w, httptest.NewRequest("POST", "/", strings.NewReader(`{"choice":"`+choice+`"}`)), &AuthedUser{UID: uid}, id)
+	s.HandleEnhance(w, httptest.NewRequest("POST", "/", bytes.NewReader(raw)), &AuthedUser{UID: uid}, id)
 	var body map[string]any
 	json.Unmarshal(w.Body.Bytes(), &body)
 	if d, ok := body["data"].(map[string]any); ok {
@@ -155,6 +160,20 @@ func TestEnhanceThenPreview(t *testing.T) {
 	if o, _ := s.ownedProject(ctx, &AuthedUser{UID: uid}, p.ID); o.EnhancedFrom == nil || o.Probe.Height != 1080 || fw.submits != 1 {
 		t.Fatalf("back to the copy: %+v, submits %d", o.Source, fw.submits)
 	}
+	// another size replaces the copy, from the upload; one that isn't
+	// offered is refused
+	if code, _ := enhanceCall(t, s, uid, p.ID, "enhance", 2160); code != 400 || fw.submits != 1 {
+		t.Fatalf("4K of a 720p upload: %d, submits %d", code, fw.submits)
+	}
+	fw.status = "processing"
+	if code, body := enhanceCall(t, s, uid, p.ID, "enhance", 1440); code != 200 || fw.submits != 2 || fw.short != 1440 || fw.input != p.Source.GCSKey ||
+		body["enhance"].(map[string]any)["in_use"] != false {
+		t.Fatalf("1440p: %d, submits %d, %d of %s", code, fw.submits, fw.short, fw.input)
+	}
+	got = reload(t, s, p.ID)
+	if got.Enhance.ShortSide != 1440 || len(got.Enhance.OldJobs) != 1 {
+		t.Fatalf("%+v", got.Enhance)
+	}
 	// its files go with the project's
 	_, folders := projectFileTargets(got, nil, "stereo3d/test/", func(string) (string, error) { return "", nil })
 	if !strings.Contains(strings.Join(folders, " "), "outputs/e1e1e1e1e1e1/") {
@@ -209,11 +228,11 @@ func TestEnhanceAnsweredEarly(t *testing.T) {
 	s, uid, fw, upload := enhanceFixture(t)
 	ctx := context.Background()
 	p := upload()
-	if code, _ := enhanceCall(t, s, uid, p.ID, "enhance"); code != 200 || fw.submits != 0 {
+	if code, _ := enhanceCall(t, s, uid, p.ID, "enhance", 1440); code != 200 || fw.submits != 0 {
 		t.Fatalf("%d, submits %d", code, fw.submits)
 	}
 	s.refreshAnalyze(ctx, p)
-	if got := reload(t, s, p.ID); got.Enhance.State != store.EnhanceRunning || fw.submits != 1 || len(projectRuns(t, s, p.ID)) != 0 {
+	if got := reload(t, s, p.ID); got.Enhance.State != store.EnhanceRunning || fw.submits != 1 || fw.short != 1440 || len(projectRuns(t, s, p.ID)) != 0 {
 		t.Fatalf("%+v submits %d", got.Enhance, fw.submits)
 	}
 }
@@ -237,7 +256,9 @@ func TestEnhanceable(t *testing.T) {
 		{mk(1280, 720, nil), ""},
 		{mk(720, 1280, nil), ""},
 		{mk(640, 480, nil), ""},
-		{mk(1920, 1080, nil), "large_enough"},
+		{mk(1920, 1080, nil), ""},
+		{mk(1920, 1080, func(p *store.Project) { p.Probe.DurationS = 301 }), "too_long"},
+		{mk(2560, 1440, nil), "large_enough"},
 		{mk(320, 240, nil), "too_small"},
 		{mk(1280, 720, func(p *store.Project) { p.Probe.DurationS = 601 }), "too_long"},
 		{mk(1280, 720, func(p *store.Project) { p.Probe.VFR = true }), "uneven_frame_rate"},
@@ -247,6 +268,27 @@ func TestEnhanceable(t *testing.T) {
 	} {
 		if ok, why := enhanceable(on, tc.p); why != tc.want || ok != (tc.want == "") {
 			t.Errorf("%dx%d: %v %q, want %q", tc.p.Probe.Width, tc.p.Probe.Height, ok, why, tc.want)
+		}
+	}
+	small := pricing.DefaultsFor("test")
+	small.EnhanceLargeEnabled = false
+	if ok, why := enhanceable(small, mk(1920, 1080, nil)); ok || why != "large_enough" {
+		t.Errorf("1080p with large copies off: %v %s", ok, why)
+	}
+	for _, tc := range []struct {
+		w, h  int
+		large bool
+		want  []int
+	}{
+		{640, 360, true, []int{1080}}, {720, 1280, true, []int{1080, 1440}}, {1280, 720, false, []int{1080}},
+		{1080, 1920, true, []int{1440, 2160}}, {1920, 1080, false, nil},
+	} {
+		r := on
+		if !tc.large {
+			r = small
+		}
+		if got := enhanceSizes(r, mk(tc.w, tc.h, nil)); !slices.Equal(got, tc.want) {
+			t.Errorf("%dx%d: %v, want %v", tc.w, tc.h, got, tc.want)
 		}
 	}
 	// a phone video stored sideways: the copy is upright, the crop follows

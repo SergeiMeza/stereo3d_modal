@@ -1746,7 +1746,10 @@ export interface EnhanceInfo {
   state: "" | "asked" | "running" | "succeeded" | "failed";
   in_use: boolean;
   from_short_side: number;
-  to_short_side: number;
+  /** the sizes it can be made at (short side), smallest first */
+  sizes: number[];
+  /** the size asked for; 0 before */
+  short_side: number;
   progress?: number;
 }
 

@@ -314,6 +314,9 @@ type Rates struct {
 	// absent = off (prod until the owner says).
 	EnhanceEnabled    bool    `firestore:"enhance_enabled"`
 	EnhanceMaxSeconds float64 `firestore:"enhance_max_seconds"`
+	// EnhanceLargeEnabled: copies above 1080p too (1440p from 720p, 1440p
+	// or 4K from 1080p, those up to half the length). Test on; absent = off.
+	EnhanceLargeEnabled bool `firestore:"enhance_large_enabled"`
 	// PreviewReadyMailEnabled: the mail that says an automatic first preview
 	// is ready, to people who haven't opened it (owner 2026-12-27). Test on;
 	// absent = off (prod until the owner has read the text).
@@ -1012,6 +1015,7 @@ func DefaultsFor(env string) *Rates {
 		r.AutoPreviewEnabled = true        // owner 2026-12-27, test first
 		r.PreviewReadyMailEnabled = true   // owner 2026-12-27, test first
 		r.EnhanceEnabled = true            // owner 2026-12-27, test first
+		r.EnhanceLargeEnabled = true       // owner 2026-12-27, test first
 	}
 	return r
 }

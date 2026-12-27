@@ -36,7 +36,7 @@ def test_guard_keeps_flat_areas_and_frees_texture():
 @pytest.mark.parametrize("body", [
     {},
     {"input_path": "a.mp4", "level": "best"},
-    {"input_path": "a.mp4", "short_side": 2160},
+    {"input_path": "a.mp4", "short_side": 2880},
     {"input_path": "a.mp4", "short_side": 1081},
     {"input_path": "a.mp4", "short_side": "1080"},
 ])

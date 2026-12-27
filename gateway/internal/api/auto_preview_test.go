@@ -67,6 +67,9 @@ func projectRuns(t *testing.T, s *Service, id string) []*store.Conversion {
 // at no charge, from a moment that isn't black.
 func TestAutoPreviewFirstUpload(t *testing.T) {
 	s, uid, submits, upload := autoPreviewFixture(t)
+	noOffer := pricing.DefaultsFor("test")
+	noOffer.EnhanceEnabled = false // the offer to enhance would hold it (enhance_test.go)
+	s.Pricing = pricing.NewStatic(noOffer)
 	ctx := context.Background()
 	// the sample every new account has doesn't count
 	if err := s.Store.CreateProject(ctx, &store.Project{ID: sampleProjectID(uid), UID: uid, Sample: true, Method: store.MethodLifelike}); err != nil {

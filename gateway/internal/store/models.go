@@ -977,11 +977,16 @@ const (
 type Enhance struct {
 	Choice string `firestore:"choice,omitempty"` // "" = not answered
 	State  string `firestore:"state,omitempty"`  // "" = no copy, nothing waiting
-	JobID  string `firestore:"job_id,omitempty"`
-	GCSKey string `firestore:"gcs_key,omitempty"`
-	Width  int    `firestore:"width,omitempty"` // displayed (the copy is upright)
-	Height int    `firestore:"height,omitempty"`
-	Bytes  int64  `firestore:"bytes,omitempty"`
+	// ShortSide is the size asked for (1080, 1440 or 2160).
+	ShortSide int    `firestore:"short_side,omitempty"`
+	JobID     string `firestore:"job_id,omitempty"`
+	// OldJobs made copies at other sizes, or failed; their files go with
+	// the project's.
+	OldJobs []string `firestore:"old_jobs,omitempty"`
+	GCSKey  string   `firestore:"gcs_key,omitempty"`
+	Width   int      `firestore:"width,omitempty"` // displayed (the copy is upright)
+	Height  int      `firestore:"height,omitempty"`
+	Bytes   int64    `firestore:"bytes,omitempty"`
 	// Error is why it failed, as the worker said it (support).
 	Error      string     `firestore:"error,omitempty"`
 	CostUSD    float64    `firestore:"cost_usd,omitempty"`
@@ -1089,8 +1094,9 @@ type Project struct {
 	// EnhancedFrom: set on read when runs use the enhanced copy (Source,
 	// Probe and Crop then describe the copy): the upload's own probe.
 	// Never stored.
-	EnhancedFrom *Probe `firestore:"-" json:"-"`
-	Crop         string `firestore:"crop,omitempty" json:"crop,omitempty"`
+	EnhancedFrom       *Probe `firestore:"-" json:"-"`
+	EnhancedFromSource Source `firestore:"-" json:"-"`
+	Crop               string `firestore:"crop,omitempty" json:"crop,omitempty"`
 	// RemoveBars: the user's choice for black bars on Lifelike runs
 	// (BL-03, owner 2026-11-03: bars come off by default); nil = the
 	// default (remove when analysis found bars), see removeBars.

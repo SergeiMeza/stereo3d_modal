@@ -1064,8 +1064,11 @@ export class GatewayClient {
   }
 
   /** Answer the sharper copy's offer, or switch back and forth. */
-  enhanceProject(id: string, choice: EnhanceChoice): Promise<Project> {
-    return this.request("POST", `/v1/projects/${encodeURIComponent(id)}/enhance`, { choice });
+  enhanceProject(id: string, choice: EnhanceChoice, shortSide?: number): Promise<Project> {
+    return this.request("POST", `/v1/projects/${encodeURIComponent(id)}/enhance`, {
+      choice,
+      ...(shortSide ? { short_side: shortSide } : {}),
+    });
   }
 
   /** Delete a project and its files from the account (S3D-24); refused

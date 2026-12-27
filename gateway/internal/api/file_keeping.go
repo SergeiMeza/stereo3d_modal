@@ -250,6 +250,9 @@ func projectFileTargets(p *store.Project, convs []*store.Conversion, envPrefix s
 	addJob(p.Analyze.JobID)
 	if p.Enhance != nil {
 		addJob(p.Enhance.JobID)
+		for _, id := range p.Enhance.OldJobs {
+			addJob(id)
+		}
 	}
 	if p.Profile != nil {
 		addJob(p.Profile.JobID)

@@ -5144,11 +5144,14 @@ export const handlers = [
   http.post(`${GATEWAY}/v1/projects/:id/enhance`, async ({ params, request }) => {
     const p = mockDb.projects.get(params.id as string);
     if (!p || p.deleted) return err(404, "not_found", "project not found");
-    const { choice } = (await request.json()) as { choice: "enhance" | "original" };
+    const { choice, short_side } = (await request.json()) as { choice: "enhance" | "original"; short_side?: number };
     if (!p.enhance) return err(409, "enhance_unavailable", "this video can't be enhanced");
-    const made = p.enhance.state === "running" || p.enhance.state === "succeeded";
+    const size = short_side ?? (p.enhance.short_side || p.enhance.sizes[0]);
+    const made =
+      (p.enhance.state === "running" || p.enhance.state === "succeeded") &&
+      (choice === "original" || size === p.enhance.short_side);
     const state = made ? p.enhance.state : choice === "enhance" ? "running" : "";
-    p.enhance = { ...p.enhance, choice, state, in_use: choice === "enhance" && state === "succeeded" };
+    p.enhance = { ...p.enhance, choice, state, short_side: choice === "enhance" ? size : p.enhance.short_side, in_use: choice === "enhance" && state === "succeeded" };
     if (state === "running") p.enhance.progress ??= 0.02;
     return HttpResponse.json(projectDetail(p));
   }),

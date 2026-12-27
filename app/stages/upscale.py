@@ -31,7 +31,7 @@ MODEL_REPO, MODEL_REVISION = "lightx2v/RelayVSR_X2", "bdaba6f33b6ec0b7f8a7d0c32c
 LEVELS = ("enhance",)  # "restore" (paid) comes beside it
 MIN_SHORT_SIDE = 360   # below this there is too little to work from
 DEFAULT_SHORT_SIDE = 1080
-MAX_SHORT_SIDE = 1080
+MAX_SHORT_SIDE = 2160
 _WROTE = re.compile(r"(\d+) frames written")
 
 
