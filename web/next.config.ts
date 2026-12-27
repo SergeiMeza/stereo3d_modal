@@ -15,10 +15,19 @@ export const BARE_TO_WWW_SOURCE =
 
 const nextConfig: NextConfig = {
   async headers() {
-    return [AASA_PATH, AASA_ROOT_PATH].map((source) => ({
-      source,
-      headers: [{ key: "Content-Type", value: "application/json" }],
-    }));
+    return [
+      ...[AASA_PATH, AASA_ROOT_PATH].map((source) => ({
+        source,
+        headers: [{ key: "Content-Type", value: "application/json" }],
+      })),
+      // staging has no Vercel login since 2026-12-27; Vercel keeps its own
+      // *.vercel.app previews out of search engines, not our domain
+      {
+        source: "/:path*",
+        has: [{ type: "host" as const, value: "staging.stereo3d.studio" }],
+        headers: [{ key: "X-Robots-Tag", value: "noindex" }],
+      },
+    ];
   },
   // stereo3d.studio → www, except Apple's files. Vercel does this redirect
   // at the domain level today (it can't exclude paths); once that's off,
