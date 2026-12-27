@@ -55,6 +55,7 @@ type Settle struct {
 	Currency        string       `firestore:"currency" json:"currency"`
 	PaymentState    string       `firestore:"payment_state,omitempty" json:"payment_state,omitempty"`
 	CurrentPayment  *Payment     `firestore:"current_payment,omitempty" json:"-"`
+	PaymentSwap     *PaymentSwap `firestore:"payment_swap,omitempty" json:"-"` // CurrentPayment is being closed to be replaced
 	Payments        []Payment    `firestore:"payments,omitempty" json:"-"`
 	Lease           *Lease       `firestore:"lease,omitempty" json:"-"`
 	PaymentIntentID string       `firestore:"payment_intent_id,omitempty" json:"-"`

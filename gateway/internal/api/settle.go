@@ -192,6 +192,20 @@ func (s *Service) liveSettleResult(ctx context.Context, st *store.Settle, trigge
 	return res, nil // soft_retry skips; delete answers 402 balance_due with it
 }
 
+// markSettleSwap says the settle's current payment is being closed to be
+// replaced, before Stripe hears of it: the closed session's expired event
+// can arrive before the next payment is recorded.
+func (s *Service) markSettleSwap(ctx context.Context, settleID, paymentID string) error {
+	_, err := s.Store.UpdateSettle(ctx, settleID, func(x *store.Settle) error {
+		if x.State != store.SettleSettling || x.CurrentPayment == nil || x.CurrentPayment.ID != paymentID {
+			return store.ErrStateConflict
+		}
+		x.PaymentSwap = &store.PaymentSwap{ID: paymentID, Until: time.Now().UTC().Add(paymentSwapFor)}
+		return nil
+	})
+	return err
+}
+
 // openSettleSession makes the settle's current payment a Checkout Session
 // ("Your last runs", key settle_{env}_{id}_{attempt}); the lease follows
 // the session (expiry + 5 min).
@@ -200,6 +214,9 @@ func (s *Service) openSettleSession(ctx context.Context, st *store.Settle, pc pa
 		return settleResult{Settle: st}, errSheetUnavailable()
 	}
 	if old := st.CurrentPayment; old != nil {
+		if err := s.markSettleSwap(ctx, st.ID, old.ID); err != nil {
+			return settleResult{Settle: st}, err
+		}
 		out, err := s.closePayment(old)
 		if err != nil {
 			return settleResult{Settle: st}, err
@@ -242,6 +259,7 @@ func (s *Service) openSettleSession(ctx context.Context, st *store.Settle, pc pa
 			return store.ErrStateConflict
 		}
 		x.CurrentPayment = &p
+		x.PaymentSwap = nil
 		x.Payments = append(x.Payments, p)
 		x.PaymentState = store.SettleOpen
 		x.Lease = &store.Lease{Owner: leaseOwner, Until: exp.Add(runPaymentGrace)}

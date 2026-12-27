@@ -361,6 +361,9 @@ func (s *Service) handleCheckoutEvent(ctx context.Context, eventType string, raw
 			if c.CurrentPayment == nil || c.CurrentPayment.ID != sess.ID || c.Stripe.PIStatus == store.PISucceeded {
 				return store.ErrStateConflict
 			}
+			if eventType == "checkout.session.expired" && c.PaymentSwap.Covers(sess.ID, now) {
+				return store.ErrStateConflict // we closed it ourselves: another payment takes its place
+			}
 			c.State = store.StateExpired
 			c.Stripe.PIStatus = store.PICanceled
 			c.Stripe.CanceledAt = &now
@@ -491,6 +494,9 @@ func (s *Service) applySettleSessionEvent(ctx context.Context, eventType, sessio
 		}
 		return s.notePresentment(ctx, store.PresentSettle, settleID, out) // an error → 5xx → Stripe retries
 	case "checkout.session.expired", "checkout.session.async_payment_failed":
+		if eventType == "checkout.session.expired" && st.PaymentSwap.Covers(sessionID, time.Now()) {
+			return nil // we closed it ourselves: another payment takes its place
+		}
 		if st.State == store.SettleSettling && st.CurrentPayment != nil && st.CurrentPayment.ID == sessionID {
 			_, ferr := s.Store.FinishSettle(ctx, settleID, store.SettleOutcome{}, nil)
 			if errors.Is(ferr, store.ErrStateConflict) {

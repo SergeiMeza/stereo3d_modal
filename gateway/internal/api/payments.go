@@ -162,6 +162,10 @@ func runClock(p *store.Payment, now time.Time) time.Time {
 	return now.Add(noObjectHold)
 }
 
+// paymentSwapFor is how long a payment object counts as being replaced:
+// longer than closing it and making the next one take, retries included.
+const paymentSwapFor = 2 * time.Minute
+
 // errAlreadyPaid: closing the current object found it paid; the run is
 // (now) paid and no new object was made.
 var errAlreadyPaid = errors.New("already paid")
@@ -178,6 +182,28 @@ func (s *Service) replaceRunPayment(ctx context.Context, conv *store.Conversion,
 	}
 	old := conv.CurrentPayment
 	if old != nil {
+		// Say it is being replaced before Stripe hears of it: the closed
+		// session's expired event can arrive before the swap below.
+		marked, merr := s.Store.Transition(ctx, conv.ID, []string{store.StateCreated}, func(c *store.Conversion) error {
+			if c.CurrentPayment == nil || c.CurrentPayment.ID != old.ID {
+				return fmt.Errorf("%w: current payment moved", store.ErrStateConflict)
+			}
+			c.PaymentSwap = &store.PaymentSwap{ID: old.ID, Until: time.Now().UTC().Add(paymentSwapFor)}
+			return nil
+		})
+		if merr != nil {
+			// The run moved on (paid, or another replace won): nothing of ours to close.
+			fresh, gerr := s.Store.GetConversion(ctx, conv.ID)
+			if !errors.Is(merr, store.ErrStateConflict) || gerr != nil {
+				return conv, merr
+			}
+			switch fresh.State {
+			case store.StatePaid, store.StateProcessing, store.StateSucceeded:
+				return fresh, errAlreadyPaid
+			}
+			return fresh, nil
+		}
+		conv = marked
 		out, err := s.closePayment(old)
 		if err != nil {
 			return conv, err
@@ -209,6 +235,7 @@ func (s *Service) replaceRunPayment(ctx context.Context, conv *store.Conversion,
 			return fmt.Errorf("%w: current payment moved", store.ErrStateConflict)
 		}
 		c.CurrentPayment = next
+		c.PaymentSwap = nil
 		c.Payments = append(c.Payments, *next)
 		c.ExpiresAt = &expiry
 		return nil

@@ -363,6 +363,9 @@ func (s *Service) oneTapLiveSettle(ctx context.Context, st *store.Settle, pc pay
 		return res, nil // a tap being charged: payment_in_progress
 	}
 	if cp := st.CurrentPayment; cp != nil {
+		if err := s.markSettleSwap(ctx, st.ID, cp.ID); err != nil {
+			return res, err
+		}
 		out, err := s.closePayment(cp)
 		if err != nil {
 			return res, err
@@ -371,7 +374,7 @@ func (s *Service) oneTapLiveSettle(ctx context.Context, st *store.Settle, pc pay
 			return s.applySettlePayment(ctx, st.ID, *cp, out)
 		}
 		if _, err := s.Store.UpdateSettle(ctx, st.ID, func(x *store.Settle) error {
-			x.CurrentPayment = nil
+			x.CurrentPayment, x.PaymentSwap = nil, nil
 			return nil
 		}); err != nil {
 			return res, err

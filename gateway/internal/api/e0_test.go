@@ -464,7 +464,7 @@ func createdRun(t *testing.T, s *Service, current *store.Payment) *store.Convers
 }
 
 // E0-1: two replacements race; exactly one becomes current, the loser's
-// new object is closed, and the old one was closed before either.
+// new object is closed or never made, and the old one was closed before.
 func TestE0OneLivePaymentRace(t *testing.T) {
 	s, fake := e0Service(t)
 	fake.addSession("cs_old", "open", "")
@@ -495,7 +495,9 @@ func TestE0OneLivePaymentRace(t *testing.T) {
 	loser := map[string]string{"cs_new0": "cs_new1", "cs_new1": "cs_new0"}[winner]
 	fake.mu.Lock()
 	defer fake.mu.Unlock()
-	if fake.sessions["cs_old"]["status"] != "expired" || fake.sessions[loser]["status"] != "expired" || fake.sessions[winner]["status"] != "open" {
+	// The loser made no object (it saw the swap in time) or closed its own.
+	loserLive := fake.sessions[loser] != nil && fake.sessions[loser]["status"] != "expired"
+	if fake.sessions["cs_old"]["status"] != "expired" || loserLive || fake.sessions[winner]["status"] != "open" {
 		t.Errorf("old %v loser %v winner %v", fake.sessions["cs_old"]["status"], fake.sessions[loser]["status"], fake.sessions[winner]["status"])
 	}
 	if !final.ExpiresAt.After(time.Now().Add(30 * time.Minute)) {

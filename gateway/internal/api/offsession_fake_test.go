@@ -37,6 +37,9 @@ type offFake struct {
 	confirms []map[string]string // {pi, pm, key}
 	cancels  []string
 	expired  []string // Checkout Sessions closed
+	// onExpire runs before Stripe answers an expire: its webhook can beat
+	// the answer.
+	onExpire func(id string)
 	sessions []map[string]string
 	n        int
 	// lostAnswers: the next n creates charge, then answer 500 (a timeout
@@ -279,6 +282,11 @@ func (f *offFake) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		f.expired = append(f.expired, id)
+		if hook := f.onExpire; hook != nil {
+			f.mu.Unlock()
+			hook(id)
+			f.mu.Lock()
+		}
 		reply(200, map[string]any{"id": id, "object": "checkout.session", "status": "expired", "payment_status": "unpaid"})
 	case strings.HasPrefix(p, "/v1/checkout/sessions/") && r.Method == http.MethodGet:
 		id := strings.TrimPrefix(p, "/v1/checkout/sessions/")

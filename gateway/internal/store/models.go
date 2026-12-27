@@ -110,6 +110,22 @@ type Lease struct {
 // Held reports an unexpired lease at now.
 func (l *Lease) Held(now time.Time) bool { return l != nil && now.Before(l.Until) }
 
+// PaymentSwap marks a payment object the gateway is closing to put another
+// in its place. Closing a Checkout Session makes Stripe send
+// checkout.session.expired at once, often before the new object is
+// recorded; that event must not end the run or settle (13 of the first 15
+// one-tap payments died that way, 2026-12). It lapses, so a gateway that
+// dies mid-swap leaves the run to its own clock.
+type PaymentSwap struct {
+	ID    string    `firestore:"id"`
+	Until time.Time `firestore:"until"`
+}
+
+// Covers reports whether the object id is being replaced at now.
+func (p *PaymentSwap) Covers(id string, now time.Time) bool {
+	return p != nil && p.ID == id && now.Before(p.Until)
+}
+
 // Billing modes (Stripe.Mode). Empty means hold mode (legacy records predate
 // the field).
 const (
@@ -488,6 +504,8 @@ type Conversion struct {
 	// HandoffCode: the run's "pay on another device" code (B17), one per run.
 	HandoffCode    string   `firestore:"handoff_code,omitempty" json:"-"`
 	CurrentPayment *Payment `firestore:"current_payment,omitempty" json:"-"`
+	// PaymentSwap: CurrentPayment is being closed to be replaced.
+	PaymentSwap *PaymentSwap `firestore:"payment_swap,omitempty" json:"-"`
 	// RunBalance: a run paid from the prepaid balance holds it here (v7 N5).
 	RunBalance *RunBalance `firestore:"balance,omitempty" json:"-"`
 	// OutputsMedia: each finished output's measured rates (owner
@@ -896,10 +914,13 @@ func (p *Probe) PricingFrames() int {
 }
 
 type Analyze struct {
-	JobID   string  `firestore:"job_id" json:"-"`
-	State   string  `firestore:"state" json:"state"`
-	Error   string  `firestore:"error,omitempty" json:"error,omitempty"`
-	CostUSD float64 `firestore:"cost_usd,omitempty" json:"-"`
+	JobID string `firestore:"job_id" json:"-"`
+	State string `firestore:"state" json:"state"`
+	Error string `firestore:"error,omitempty" json:"error,omitempty"`
+	// InternalError: why it failed, as the worker said it (support; job
+	// records are gone after 7 days).
+	InternalError string  `firestore:"internal_error,omitempty" json:"-"`
+	CostUSD       float64 `firestore:"cost_usd,omitempty" json:"-"`
 	// Live progress (state=running only; the response hides it
 	// otherwise): written from the Modal job by SetJobProgress, at most
 	// every ProgressMinGap unless it moved ProgressMinStep, so the live

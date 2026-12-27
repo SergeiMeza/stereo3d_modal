@@ -124,3 +124,17 @@ func TestAnalyzeStuck(t *testing.T) {
 		t.Fatalf("no start time: %q", r)
 	}
 }
+
+// A file we can't read says what to do; anything else says it was us.
+func TestAnalyzeCopy(t *testing.T) {
+	for err, unreadable := range map[string]bool{
+		"proxy decoded 72 frames but the source claims 120 and holds 120 — decode truncated?": true,
+		"Command '['ffprobe', '-v', 'error']' returned non-zero exit status 1.":               true,
+		"proxy decode produced no frames":                                                     true,
+		"job record lost upstream (404)":                                                      false,
+	} {
+		if got := strings.Contains(analyzeCopy(err), "couldn't read"); got != unreadable {
+			t.Errorf("%q → %q", err, analyzeCopy(err))
+		}
+	}
+}

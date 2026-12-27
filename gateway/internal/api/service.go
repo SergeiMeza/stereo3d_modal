@@ -215,7 +215,19 @@ func (s *Service) submitToModal(ctx context.Context, id string) error {
 		return nil
 	})
 	if errors.Is(err, store.ErrStateConflict) {
-		// Lost the race with another submitter; cancel the duplicate job.
+		// Lost the race: another submitter got there first, or the run was
+		// canceled meanwhile. client_ref makes Modal answer both submitters
+		// with the SAME job, so this one is usually the run's own job, not a
+		// duplicate; canceling it killed previews with "job canceled
+		// upstream" (4 of the first 37, 2026-12).
+		fresh, gerr := s.Store.GetConversion(ctx, id)
+		if gerr != nil {
+			slog.WarnContext(ctx, "lost submit race; run not read, job left running", "conversion_id", id, "modal_job_id", resp.JobID, "err", gerr)
+			return nil
+		}
+		if fresh.Modal.JobID == resp.JobID && (fresh.State == store.StateProcessing || fresh.State == store.StateSucceeded) {
+			return nil
+		}
 		_ = client.CancelJob(ctx, resp.JobID)
 		return nil
 	}
@@ -1231,7 +1243,7 @@ func (s *Service) analyzeEnded(ctx context.Context, p *store.Project, reason str
 		if pp.Analyze.State != store.AnalyzeRunning || pp.Analyze.JobID != old {
 			return store.ErrStateConflict // another poll got there first
 		}
-		pp.Analyze.JobID, pp.Analyze.Retries, pp.Analyze.Error = resp.JobID, pp.Analyze.Retries+1, ""
+		pp.Analyze.JobID, pp.Analyze.Retries, pp.Analyze.Error, pp.Analyze.InternalError = resp.JobID, pp.Analyze.Retries+1, "", ""
 		pp.Analyze.Progress, pp.Analyze.Stage, pp.Analyze.ETASeconds, pp.Analyze.ProgressAt = 0, "", 0, nil
 		return nil
 	})
@@ -1246,6 +1258,17 @@ func (s *Service) analyzeEnded(ctx context.Context, p *store.Project, reason str
 	return updated, nil
 }
 
+// analyzeCopy is what the customer reads when the analyze fails: what to do
+// about a file we can't read, else that it was us.
+func analyzeCopy(internalErr string) string {
+	for _, sign := range []string{"decode truncated", "produced no frames", "'ffprobe'", "'ffmpeg'"} {
+		if strings.Contains(internalErr, sign) {
+			return "We couldn't read this video. The file may be incomplete or damaged. Export it again as MP4 or MOV (H.264 or HEVC), then upload it."
+		}
+	}
+	return "Something went wrong on our side while checking this video. Try again, or contact support."
+}
+
 func (s *Service) failAnalyze(ctx context.Context, p *store.Project, internalErr string) (*store.Project, error) {
 	slog.ErrorContext(ctx, "analyze failed", "project_id", p.ID, "uid", p.UID, "err", internalErr)
 	s.Slack.ConversionFailed(ctx, "analyze:"+p.ID, p.UID, "analyze", internalErr)
@@ -1254,7 +1277,8 @@ func (s *Service) failAnalyze(ctx context.Context, p *store.Project, internalErr
 			return nil
 		}
 		pp.Analyze.State = store.AnalyzeFailed
-		pp.Analyze.Error = "analysis failed — re-upload or contact support with project ID " + p.ID
+		pp.Analyze.Error = analyzeCopy(internalErr) + " Project ID: " + p.ID
+		pp.Analyze.InternalError = internalErr[:min(len(internalErr), 500)]
 		return nil
 	})
 }
