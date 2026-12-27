@@ -212,6 +212,24 @@ def submit_analyze(body: dict) -> dict:
     return _submit("analyze", body, lambda job_id: process_analyze_job.spawn(job_id, body))
 
 
+@web_app.post("/v1/upscale")
+def submit_upscale(body: dict) -> dict:
+    """A sharper, larger copy of a source, frame-exact and with its sound:
+    {"input_path", "level"?: "enhance", "short_side"?: 1080}. The caller
+    decides whether the source needs one; a source already at the asked size
+    fails here."""
+    from app.pipelines.upscale import process_upscale_job
+    from app.stages.upscale import DEFAULT_SHORT_SIDE, LEVELS, MAX_SHORT_SIDE
+
+    _require(body, "input_path")
+    if body.get("level", "enhance") not in LEVELS:
+        raise HTTPException(status_code=400, detail=f"level must be one of {LEVELS}")
+    short = body.get("short_side", DEFAULT_SHORT_SIDE)
+    if not isinstance(short, int) or isinstance(short, bool) or short % 2 or not (720 <= short <= MAX_SHORT_SIDE):
+        raise HTTPException(status_code=400, detail=f"short_side must be an even int in [720, {MAX_SHORT_SIDE}]")
+    return _submit("upscale", body, lambda job_id: process_upscale_job.spawn(job_id, body))
+
+
 @web_app.post("/v1/profile")
 def submit_profile(body: dict) -> dict:
     """Standalone shot-profiling job: run the adaptive ShotProfiler over a

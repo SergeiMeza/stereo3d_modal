@@ -14,10 +14,12 @@ from app.images import web_image
 from app.modal_app import app
 from app.pipelines import analyze as _analyze_pipeline  # noqa: F401
 from app.pipelines import image as _image_pipeline  # noqa: F401
+from app.pipelines import upscale as _upscale_pipeline  # noqa: F401
 from app.pipelines import video as _video_pipeline  # noqa: F401
 from app.stages import image_stereo as _image_stereo  # noqa: F401
 from app.stages import media as _media  # noqa: F401
 from app.stages import mvhevc as _mvhevc  # noqa: F401
+from app.stages import upscale as _upscale  # noqa: F401
 from app.stages import video_depth as _video_depth  # noqa: F401
 from app.stages import video_depth_models as _video_depth_models  # noqa: F401
 from app.stages import video_stereo as _video_stereo  # noqa: F401
