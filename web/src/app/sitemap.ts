@@ -1,66 +1,38 @@
 /**
- * /sitemap.xml — only the public, indexable pages. App routes are
- * session-gated and disallowed in robots.ts. lastModified is baked at
- * build time, which is exactly when these static pages can change.
+ * /sitemap.xml — only the public, indexable pages, one entry per language
+ * (lib/seo.ts), each naming the others. App routes are session-gated and
+ * disallowed in robots.ts. No lastModified: the build's date said every
+ * page changed on every deploy, which teaches search engines to ignore it.
  */
 
 import type { MetadataRoute } from "next";
 
 import { DEVICE_PAGES } from "@/lib/devices";
+import { LOCALES } from "@/lib/i18n/locales";
+import { languageAlternates, localizedPath } from "@/lib/seo";
 import { SITE_URL } from "@/lib/site";
 
+const TRANSLATED = [
+  "/",
+  "/pricing",
+  "/plans",
+  // WEB-02: the introduction the Spatial Video Studio apps open
+  "/app",
+  // the headset app's own introduction, with spatial samples
+  "/vision-pro",
+  ...DEVICE_PAGES.map((d) => `/devices/${d.slug}`),
+];
+
+const ENGLISH_ONLY = ["/privacy", "/terms"];
+
 export default function sitemap(): MetadataRoute.Sitemap {
-  const lastModified = new Date();
   return [
-    {
-      url: `${SITE_URL}/`,
-      lastModified,
-      changeFrequency: "weekly",
-      priority: 1,
-    },
-    {
-      url: `${SITE_URL}/pricing`,
-      lastModified,
-      changeFrequency: "monthly",
-      priority: 0.8,
-    },
-    {
-      url: `${SITE_URL}/plans`,
-      lastModified,
-      changeFrequency: "monthly",
-      priority: 0.7,
-    },
-    // WEB-02: the introduction the Spatial Video Studio apps open
-    {
-      url: `${SITE_URL}/app`,
-      lastModified,
-      changeFrequency: "monthly",
-      priority: 0.6,
-    },
-    // the headset app's own introduction, with spatial samples
-    {
-      url: `${SITE_URL}/vision-pro`,
-      lastModified,
-      changeFrequency: "monthly",
-      priority: 0.6,
-    },
-    ...DEVICE_PAGES.map((d) => ({
-      url: `${SITE_URL}/devices/${d.slug}`,
-      lastModified,
-      changeFrequency: "monthly" as const,
-      priority: 0.6,
-    })),
-    {
-      url: `${SITE_URL}/privacy`,
-      lastModified,
-      changeFrequency: "yearly",
-      priority: 0.3,
-    },
-    {
-      url: `${SITE_URL}/terms`,
-      lastModified,
-      changeFrequency: "yearly",
-      priority: 0.3,
-    },
+    ...TRANSLATED.flatMap((path) =>
+      LOCALES.map((l) => ({
+        url: `${SITE_URL}${localizedPath(path, l.code)}`,
+        alternates: { languages: languageAlternates(path, SITE_URL) },
+      })),
+    ),
+    ...ENGLISH_ONLY.map((path) => ({ url: `${SITE_URL}${path}` })),
   ];
 }

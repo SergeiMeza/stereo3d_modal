@@ -23,6 +23,7 @@ import { rich } from "@/lib/i18n/rich";
 import { getServerTr } from "@/lib/i18n/server";
 import { EN, type Tr } from "@/lib/i18n/t";
 import { samples } from "@/lib/samples";
+import { pageMetadata } from "@/lib/seo";
 import { SITE_NAME } from "@/lib/site";
 
 /** The request's translator; English in unit tests, which render this
@@ -55,13 +56,7 @@ export async function generateMetadata(): Promise<Metadata> {
     lifelike: METHOD_NAMES.lifelike,
     app: SITE_NAME,
   });
-  return {
-    title,
-    description,
-    alternates: { canonical: "/vision-pro" },
-    openGraph: { title, description, url: "/vision-pro" },
-    twitter: { title, description },
-  };
+  return pageMetadata(t, { path: "/vision-pro", title, description });
 }
 
 export default async function VisionProPage() {
