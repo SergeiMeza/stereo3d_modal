@@ -120,3 +120,9 @@ All days are **UTC** calendar days; all money is USD (the quote currency of ever
 `cd web && npm ci && npm run dev` serves the dashboard on :5176 against the running api on :8003.
 The backend reads `DATABASE_URL` (default `postgresql://kpi:kpi@localhost:5436/kpi`), so
 `python -m kpi.ingest --once` and `uvicorn kpi.api:app` also run outside Docker from `backend/`.
+
+## Checking the December 2026 web release
+
+`docker exec -i svs-kpi-ingest-1 python - < kpi/release_check.py` prints what the automatic first
+preview, its mail, one-tap pay and payments from mainland China have done in production since
+2026-12-27 04:32 UTC. Read-only, counts only.
