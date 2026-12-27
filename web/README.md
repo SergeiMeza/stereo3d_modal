@@ -131,3 +131,9 @@ the Preview env vars (test gateway → open Modal test endpoint, Stripe test
 mode). That alias is in Firebase authorized domains, so Google sign-in works
 there; other ad-hoc preview URLs are not. Typical flow: push to `staging`,
 verify against test billing, then fast-forward `main`.
+
+Staging and the other preview links have no Vercel login (owner
+2026-12-27). Instead the test gateway answers only confirmed accounts at
+`@spatial-ai-labs.com` and `@lpp.pw`, plus `TEST_ALLOWED_EMAILS` (set when
+running `gateway/deploy.sh test`; `gateway/internal/auth/testonly.go`).
+Everyone else gets 403 `test_accounts_only`.

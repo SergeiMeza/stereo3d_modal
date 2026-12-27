@@ -25,6 +25,8 @@ type User struct {
 
 type Verifier struct {
 	client *fbauth.Client
+	// Only limits who may use this server (AllowlistFor); nil = everyone.
+	Only *Allowlist
 }
 
 func New(ctx context.Context, projectID string) (*Verifier, error) {
@@ -49,6 +51,9 @@ func (v *Verifier) FromRequest(r *http.Request) (*User, error) {
 	token, err := v.client.VerifyIDToken(r.Context(), parts[1])
 	if err != nil {
 		return nil, errUnauthorized
+	}
+	if !v.Only.allows(token.Claims) {
+		return nil, errNotAllowed
 	}
 	user := &User{UID: token.UID, AuthTime: time.Unix(token.AuthTime, 0).UTC(), Anonymous: token.Firebase.SignInProvider == "anonymous"}
 	if email, ok := token.Claims["email"].(string); ok {

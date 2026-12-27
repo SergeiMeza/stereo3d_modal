@@ -14,6 +14,7 @@ import (
 
 	"spatial-ai-labs/stereo3d-gateway/internal/api"
 	"spatial-ai-labs/stereo3d-gateway/internal/app"
+	"spatial-ai-labs/stereo3d-gateway/internal/auth"
 	"spatial-ai-labs/stereo3d-gateway/internal/config"
 	"spatial-ai-labs/stereo3d-gateway/internal/emailcode"
 	"spatial-ai-labs/stereo3d-gateway/internal/httpx"
@@ -132,7 +133,7 @@ func main() {
 		return func(w http.ResponseWriter, r *http.Request) {
 			u, err := verifier.FromRequest(r)
 			if err != nil {
-				httpx.WriteErr(r.Context(), w, httpx.ErrUnauthorized())
+				httpx.WriteErr(r.Context(), w, signInErr(err))
 				return
 			}
 			// Answer the app inside its 60 s URLSession timeout: a Modal call
@@ -402,7 +403,7 @@ func main() {
 		if r.Header.Get("Authorization") != "" {
 			u, err := verifier.FromRequest(r)
 			if err != nil {
-				httpx.WriteErr(r.Context(), w, httpx.ErrUnauthorized())
+				httpx.WriteErr(r.Context(), w, signInErr(err))
 				return
 			}
 			user = &api.AuthedUser{UID: u.UID, Email: u.Email}
@@ -464,4 +465,12 @@ func main() {
 	}
 	<-stopped  // ListenAndServe returns as Shutdown starts: wait for it to finish
 	os.Exit(0) // built.Close already ran (the deferred one must not run twice)
+}
+
+// signInErr: why a request's sign-in was refused.
+func signInErr(err error) *httpx.APIError {
+	if auth.IsNotAllowed(err) {
+		return httpx.Err(http.StatusForbidden, "test_accounts_only", "This is our test site, open to our team only. Please use www.stereo3d.studio.")
+	}
+	return httpx.ErrUnauthorized()
 }

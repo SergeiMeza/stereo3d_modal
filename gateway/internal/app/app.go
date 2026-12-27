@@ -6,6 +6,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"os"
 	"time"
 
 	"spatial-ai-labs/stereo3d-gateway/internal/api"
@@ -51,6 +52,7 @@ func Build(ctx context.Context, cfg *config.Config) (*Built, error) {
 	if err != nil {
 		return nil, fmt.Errorf("firebase auth init: %w", err)
 	}
+	verifier.Only = auth.AllowlistFor(cfg.Env, os.Getenv("TEST_ALLOWED_EMAILS"))
 	b.Verifier = verifier
 	st, err := store.New(ctx, cfg.GCPProjectID, cfg.Env)
 	if err != nil {

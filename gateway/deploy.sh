@@ -94,6 +94,11 @@ fi
 if [[ "$ENV" == "test" ]]; then
   EXTRA_ENV="${EXTRA_ENV}|QA_LOG_SIGNIN_CODES=1"
 fi
+# Who else may use the TEST gateway, besides confirmed addresses at our own
+# domains (internal/auth/testonly.go): comma-separated; test only.
+if [[ "$ENV" == "test" && -n "${TEST_ALLOWED_EMAILS:-}" ]]; then
+  EXTRA_ENV="${EXTRA_ENV}|TEST_ALLOWED_EMAILS=${TEST_ALLOWED_EMAILS}"
+fi
 # The revenue report's readers (GET /v1/admin/revenue/daily): service
 # account emails, comma-separated; unset = nobody may read it.
 if [[ -n "${KPI_OIDC_SERVICE_ACCOUNTS:-}" ]]; then
