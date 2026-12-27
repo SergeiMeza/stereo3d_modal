@@ -71,7 +71,15 @@ func (s *Service) autoPreview(ctx context.Context, p *store.Project, r *pricing.
 		params.Commercial, params.CommercialIncluded = true, true
 	}
 	s.applyIntro(ctx, nil, p.UID, req.Step, &params)
-	cust, berr := s.requireRunnable(ctx, &AuthedUser{UID: p.UID, Email: s.accountEmail(ctx, p.UID)})
+	email := s.accountEmail(ctx, p.UID)
+	if email == "" && s.Auth != nil {
+		// no billing record yet (the web makes one at sign-in; an API caller
+		// may not have): it's made here, so it needs the address too
+		if id, ierr := s.Auth.IdentityOf(ctx, p.UID); ierr == nil {
+			email = id.Email
+		}
+	}
+	cust, berr := s.requireRunnable(ctx, &AuthedUser{UID: p.UID, Email: email})
 	if berr != nil {
 		return "account: " + berr.Error(), nil
 	}
