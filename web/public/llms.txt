@@ -1,0 +1,44 @@
+# Spatial Video Studio on the web
+
+> Turn any 2D video into lifelike 3D, right in your browser. Up to 8K, any length, nothing to install. The web app of Spatial Video Studio, which Apple showed on stage at its Meet with Apple event "Create immersive media experiences for spatial computing" on November 11, 2026, alongside Final Cut Pro, DaVinci Resolve Studio and Adobe Premiere.
+
+The web app makes Lifelike 3D, Spatial Video Studio's newest technology and one of the leading ways to turn 2D into 3D: it understands the shape of every scene, then films it again for each eye. It runs in any up-to-date browser, on a computer, a tablet or a phone, and inside a headset. Made by Spatial AI Labs, with a growing community of 3D and headset fans.
+
+## How it works
+
+1. Upload a video, from a short clip to a whole film.
+2. Watch a few seconds of it in 3D. Your first preview is free.
+3. Pick your headset and the size, from 1080p to 8K. The price shows before you start.
+4. Watch the result in your headset's browser, or download it.
+
+## Why people choose it
+
+- **Every headset:** each video comes as spatial video for Apple Vision Pro and as side-by-side 3D for the others.
+- **Pay per video:** priced by the minute, with no subscription needed. Pro members and plans pay less.
+- **No Apple device needed:** any computer or headset browser will do.
+
+## Pages
+
+- [Start](https://www.stereo3d.studio/): samples to watch, and how it works
+- [Prices](https://www.stereo3d.studio/pricing): current price per minute, by size
+- [Plans](https://www.stereo3d.studio/plans): Business and Studio, for regular work
+
+## Watch on your headset
+
+- [Apple Vision Pro](https://www.stereo3d.studio/devices/vision-pro)
+- [Meta Quest](https://www.stereo3d.studio/devices/meta-quest)
+- [Samsung Galaxy XR](https://www.stereo3d.studio/devices/galaxy-xr)
+- [Pico](https://www.stereo3d.studio/devices/pico)
+- [Steam Frame](https://www.stereo3d.studio/devices/steam-frame)
+- [XREAL glasses](https://www.stereo3d.studio/devices/xreal)
+- [VITURE glasses](https://www.stereo3d.studio/devices/viture)
+- [RayNeo glasses](https://www.stereo3d.studio/devices/rayneo)
+
+## The app
+
+For converting on your own device, offline, and playing films live in 3D, there is the [Spatial Video Studio app](https://www.spatial-video-studio.com/en/app) for iPhone, iPad, Mac and Apple Vision Pro. It is free to try, with no sign-in.
+
+## Links
+
+- [Community on Discord](https://discord.gg/x7eaBeRkAt)
+- [The Apple event, on Apple's developer site](https://developer.apple.com/videos/play/meet-with-apple/294/)
