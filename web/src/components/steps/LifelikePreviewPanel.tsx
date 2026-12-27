@@ -269,7 +269,9 @@ function ReadyPreviewPanel({
     ck.settled &&
     ck.active?.state === "succeeded" &&
     (ck.active.billing?.status === "free_preview" || ck.active.quote.amount_cents === 0);
-  const usedUp = ck.quote?.free_previews?.remaining === 0;
+  // not over the first preview itself (it starts by itself): neither while
+  // it's made nor when they come back to watch it
+  const usedUp = ck.quote?.free_previews?.remaining === 0 && runs.length !== 1;
   const plansSheet = usePlansSheet(!project.sample && (freeDone || usedUp));
   const fpsMissing = fpsChoice.required && fpsChoice.value === null;
   const requestAt = (start: number): StepConversionRequest => ({
