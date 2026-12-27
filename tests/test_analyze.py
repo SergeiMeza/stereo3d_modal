@@ -136,8 +136,20 @@ def test_proxy_never_invents_frames(monkeypatch):
     assert cmd[cmd.index("-fps_mode") + 1] == "passthrough"
 
 
-@pytest.mark.parametrize("decoded, packets", [(0, 100), (72, 120)])
-def test_truncated_decode_still_fails(monkeypatch, decoded, packets):
-    monkeypatch.setattr("app.stages.media.packet_count", lambda path: packets)
+@needs_ffmpeg
+def test_cut_off_file_is_refused(tmp_path):
+    whole, cut, proxy = tmp_path / "whole.mp4", tmp_path / "cut.mp4", tmp_path / "proxy.mp4"
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", "testsrc2=s=640x360:r=30:d=4",
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(whole)], check=True)
+    data = whole.read_bytes()
+    cut.write_bytes(data[:len(data) * 6 // 10])  # an upload or export that stopped early
+    _make_proxy(cut, proxy, 240)
+    decoded = probe_video(proxy)["num_frames"]
+    assert 0 < decoded < 120
+    with pytest.raises(RuntimeError, match="decode truncated"):
+        _check_frame_count(cut, probe_video(cut)["num_frames"], decoded)
+
+
+def test_empty_decode_is_refused():
     with pytest.raises(RuntimeError):
-        _check_frame_count(Path("a.mp4"), 120, decoded)
+        _check_frame_count(Path("a.mp4"), 120, 0)

@@ -71,6 +71,16 @@ def _decoded_frame_count(path: Path) -> int:
     return int(raw)
 
 
+def header_frame_count(path: Path) -> int | None:
+    """The frame count the file's header states (None: it states none)."""
+    raw = subprocess.run(
+        ["ffprobe", "-v", "error", "-select_streams", "v:0",
+         "-show_entries", "stream=nb_frames", "-of", "csv=p=0", str(path)],
+        capture_output=True, text=True, check=True,
+    ).stdout.strip().splitlines()
+    return int(raw[0].strip(",")) if raw and raw[0].strip(",").isdigit() else None
+
+
 def packet_count(path: Path) -> int:
     """Video packets in the file (demuxed, not decoded): the frames it holds,
     whatever its header says."""

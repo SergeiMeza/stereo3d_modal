@@ -108,9 +108,10 @@ def _make_proxy(src: Path, dest: Path, short_side: int) -> None:
 def _check_frame_count(src: Path, claimed: int, decoded: int) -> None:
     """Fails when the proxy decoded fewer (or more) frames than the source
     holds. ``claimed`` is the header's count, or duration × rate without one
-    (webm, mkv), which an uneven frame rate makes wrong: a mismatch is
-    settled by counting the source's packets."""
-    from app.stages.media import packet_count
+    (webm, mkv), which an uneven frame rate makes wrong. Fewer frames than a
+    real header count is a cut-off file (its packets are missing too, so
+    counting them can't tell); any other mismatch is settled by the packets."""
+    from app.stages.media import header_frame_count, packet_count
 
     if decoded <= 0:
         raise RuntimeError("proxy decode produced no frames")
@@ -121,7 +122,8 @@ def _check_frame_count(src: Path, claimed: int, decoded: int) -> None:
     if close(decoded, claimed):
         return
     packets = packet_count(src)
-    if not close(decoded, packets):
+    cut_off = decoded < claimed and header_frame_count(src) is not None
+    if cut_off or not close(decoded, packets):
         raise RuntimeError(
             f"proxy decoded {decoded} frames but the source claims {claimed} "
             f"and holds {packets} — decode truncated?"
