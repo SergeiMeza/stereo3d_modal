@@ -16,7 +16,10 @@ const H = 240
 const CASH_SERIES: SeriesDef[] = [
   { key: 'batch', label: 'Billing batches', color: C.s1, unit: 'usd' },
   { key: 'charge', label: 'Single charges', color: C.s2, unit: 'usd' },
-  { key: 'hold_capture', label: 'Captured holds', color: C.s3, unit: 'usd' },
+  { key: 'topup', label: 'Balance top-ups', color: C.s3, unit: 'usd' },
+  { key: 'plan', label: 'Plans', color: C.s4, unit: 'usd' },
+  { key: 'hold_capture', label: 'Captured holds', color: C.s5, unit: 'usd' },
+  { key: 'refund', label: 'Refunds', color: C.crit, unit: 'usd' },
 ]
 const PEOPLE_SERIES: SeriesDef[] = [
   { key: 'new_payers', label: 'New paying customers', color: C.s2 },
@@ -25,6 +28,7 @@ const PEOPLE_SERIES: SeriesDef[] = [
 const RUN_SERIES: SeriesDef[] = [
   { key: 'depth_preview', label: 'Depth preview', color: C.s1 },
   { key: 'stereo_preview', label: 'Stereo preview', color: C.s2 },
+  { key: 'lifelike_preview', label: 'Lifelike preview', color: C.ink3 },
   { key: 'production', label: 'Production', color: C.s3 },
   { key: 'image', label: 'Photo', color: C.s4 },
   { key: 'video', label: 'Video (mobile)', color: C.s5 },
@@ -68,11 +72,11 @@ function CardsInfo() {
   return (
     <InfoButton title="The period's numbers">
       <ul>
-        <li><b>Cash collected</b>: money that reached Stripe in the range, on the day it was collected: paid billing batches (one charge for several runs), runs charged on their own, and captured card holds. Waived runs collect nothing. Refunds made by hand in Stripe are not in Firestore and are not subtracted.</li>
+        <li><b>Cash collected</b>: money that reached Stripe in the range, on the day it was collected: paid billing batches (one charge for several runs), runs charged on their own, captured card holds, balance top-ups and plan invoices, less refunds. A run paid from the balance isn’t counted again: its money is the top-up. Free plan credit isn’t money. Waived runs collect nothing.</li>
         <li><b>Paying customers</b>: people with at least one payment in the range. <b>New paying customers</b>: people whose first payment ever falls in the range.</li>
         <li><b>New billing accounts</b>: customers records created in the range (made when someone first enters the billing flow, card or not).</li>
         <li><b>Average per payer</b>: cash collected ÷ paying customers.</li>
-        <li><b>Runs</b>: conversions created in the range, every step and photos included; <b>paid runs succeeded</b> are those with a price above zero that succeeded.</li>
+        <li><b>Runs</b>: conversions created in the range, every step and photos included, the free sample project left out; <b>paid runs succeeded</b> are those with a price above zero that succeeded.</li>
       </ul>
       <HowToRead>Compare each card with the previous period of the same length; the arrow is green when the number grew.</HowToRead>
     </InfoButton>
@@ -85,7 +89,7 @@ function StackedBars({ points, series, grain, unit = 'count', line }: { points: 
     <>
       <div style={{ height: H }}>
         <ResponsiveContainer width="100%" height="100%">
-          <ComposedChart data={points} margin={{ top: 8, right: 8, bottom: 0, left: 0 }} barCategoryGap="20%">
+          <ComposedChart data={points} margin={{ top: 8, right: 8, bottom: 0, left: 0 }} barCategoryGap="20%" stackOffset="sign">
             <CartesianGrid vertical={false} strokeDasharray="0" />
             <XAxis dataKey="date" {...AXIS} tickFormatter={(v: string) => fmtDay(v, grain)} minTickGap={28} />
             <YAxis {...AXIS} width={48} allowDecimals={unit === 'usd'} tickFormatter={(v: number) => fmtAxis(v, unit)} />
@@ -157,6 +161,7 @@ function CashInfo() {
       <ul>
         <li><b>Billing batches</b>: succeeded pay-as-you-go runs go on the user’s running tab, charged as one payment when its window ends, it reaches the tier cap, or the user pays now. A batch counts once, on the day it was charged.</li>
         <li><b>Single charges</b>: runs charged one by one (pay-as-you-go before batching, and the web 3DS fallback). <b>Captured holds</b>: the mobile PaymentSheet flow, a card hold captured on success.</li>
+        <li><b>Balance top-ups</b>: money added to the prepaid balance. <b>Plans</b>: paid Pro, Business and Studio invoices. <b>Refunds</b>: money given back, below the line on the day it was refunded.</li>
         <li><b>Lifetime value per payer</b>: every payment ever ÷ everyone who ever paid.</li>
         <li><b>Owed</b>: succeeded runs not paid yet, in an open batch or waiting for the charge. <b>Refused</b>: their charge failed (charge_failed or capture_failed).</li>
         <li><b>New billing accounts</b>: customers records created; <b>new paying customers</b>: first payment ever in that bucket.</li>

@@ -19,6 +19,9 @@ SOURCES = [
     ("projects", "Projects", "select min(day) as f, max(day) as t from v_project"),
     ("customers", "Billing accounts (customers)", "select min(day) as f, max(day) as t from v_customer"),
     ("billing_batches", "Billing batches", "select min(created_at)::date as f, max(created_at)::date as t from v_batch"),
+    ("charges", "Web payments (charges)", "select min((doc->>'paid_at')::timestamptz)::date as f, max((doc->>'paid_at')::timestamptz)::date as t from fs_charge"),
+    ("plan_payments", "Plan payments", "select min(day) as f, max(day) as t from v_cash where source = 'plan'"),
+    ("refunds", "Refunds", "select min(day) as f, max(day) as t from v_cash where source = 'refund'"),
     ("site_analytics", "Website visits (Vercel Web Analytics)", "select min(date) as f, max(date) as t from site_daily"),
 ]
 
@@ -142,7 +145,8 @@ def meta():
 # -- overview ---------------------------------------------------------------------------------
 
 def overview_period(conn, a: dt.date, b: dt.date) -> dict:
-    cash = one(conn, """select coalesce(sum(cents), 0) as cents, count(*) as payments, count(distinct uid) as payers
+    cash = one(conn, """select coalesce(sum(cents), 0) as cents, count(*) filter (where cents > 0) as payments,
+                               count(distinct uid) filter (where cents > 0) as payers
                         from v_cash where day between %s and %s""", (a, b))
     new_payers = one(conn, "select count(*) as n from v_payer where first_paid_day between %s and %s", (a, b))["n"]
     accounts = one(conn, "select count(*) as n from v_customer where day between %s and %s", (a, b))["n"]
@@ -173,7 +177,10 @@ def overview(from_: str | None = Query(None, alias="from"), to: str | None = Non
                                         sum(cents) filter (where source = 'batch') / 100.0 as batch,
                                         sum(cents) filter (where source = 'charge') / 100.0 as charge,
                                         sum(cents) filter (where source = 'hold_capture') / 100.0 as hold_capture,
-                                        sum(cents) / 100.0 as cash, count(distinct uid) as payers
+                                        sum(cents) filter (where source = 'topup') / 100.0 as topup,
+                                        sum(cents) filter (where source = 'plan') / 100.0 as plan,
+                                        sum(cents) filter (where source = 'refund') / 100.0 as refund,
+                                        sum(cents) / 100.0 as cash, count(distinct uid) filter (where cents > 0) as payers
                                  from v_cash where day between %s and %s group by 1""", (grain, *rng))
         people_series = q(conn, """select bucket, sum(new_payers) as new_payers, sum(accounts) as accounts from (
                                      select date_trunc(%s::text, first_paid_day::timestamp)::date as bucket, count(*) as new_payers, 0 as accounts
@@ -184,6 +191,7 @@ def overview(from_: str | None = Query(None, alias="from"), to: str | None = Non
         run_series = q(conn, """select date_trunc(%s::text, day::timestamp)::date as bucket, count(*) as runs,
                                        count(*) filter (where run_type = 'depth_preview') as depth_preview,
                                        count(*) filter (where run_type = 'stereo_preview') as stereo_preview,
+                                       count(*) filter (where run_type = 'lifelike_preview') as lifelike_preview,
                                        count(*) filter (where run_type = 'production') as production,
                                        count(*) filter (where run_type = 'image') as image,
                                        count(*) filter (where run_type = 'video') as video
@@ -196,7 +204,7 @@ def overview(from_: str | None = Query(None, alias="from"), to: str | None = Non
                             from v_payer p left join v_customer c on c.uid = p.uid
                             order by p.paid_cents desc, p.first_paid_at""")
     cards = [
-        card("cash", "Cash collected", cur["cash"], prev["cash"], "usd", f"{cur['payments']} payments"),
+        card("cash", "Cash collected", cur["cash"], prev["cash"], "usd", f"{cur['payments']} payments, less refunds"),
         card("payers", "Paying customers", cur["payers"], prev["payers"], note="paid at least once in the range"),
         card("new_payers", "New paying customers", cur["new_payers"], prev["new_payers"], note="first payment in the range"),
         card("accounts", "New billing accounts", cur["accounts"], prev["accounts"], note="customers records created"),
@@ -205,7 +213,7 @@ def overview(from_: str | None = Query(None, alias="from"), to: str | None = Non
         card("succeeded", "Runs succeeded", cur["succeeded"], prev["succeeded"]),
         card("paid_runs", "Paid runs succeeded", cur["paid_runs"], prev["paid_runs"], note="a quote above zero"),
     ]
-    order = ["depth_preview", "stereo_preview", "production", "video", "image"]
+    order = ["depth_preview", "stereo_preview", "lifelike_preview", "production", "video", "image"]
     states = ["succeeded", "failed", "canceled", "expired", "processing", "paid", "created"]
     steps: dict[str, dict] = {}
     for r in by_step:
@@ -227,9 +235,9 @@ def overview(from_: str | None = Query(None, alias="from"), to: str | None = Non
             "accounts_with_card": int(gateway_lifetime["with_card"]), "accounts_deleted": int(gateway_lifetime["deleted"]),
             "owed_in_batches": usd(owed["in_batches"]), "owed_refused": usd(owed["refused"]), "owed_pending": usd(owed["pending"]),
         },
-        "cash_series": series_rows(cash_series, start, end, grain, ["cash", "batch", "charge", "hold_capture", "payers"]),
+        "cash_series": series_rows(cash_series, start, end, grain, ["cash", "batch", "charge", "topup", "plan", "refund", "hold_capture", "payers"]),
         "people_series": series_rows(people_series, start, end, grain, ["new_payers", "accounts"]),
-        "run_series": series_rows(run_series, start, end, grain, ["runs", "depth_preview", "stereo_preview", "production", "image", "video"]),
+        "run_series": series_rows(run_series, start, end, grain, ["runs", "depth_preview", "stereo_preview", "lifelike_preview", "production", "image", "video"]),
         "by_step": step_rows, "states": seen_states,
         "payers": [{"uid": r["uid"], "first_paid_at": when(r["first_paid_at"]), "last_paid_at": when(r["last_paid_at"]),
                     "account_at": when(r["account_at"]), "payments": int(r["payments"]), "paid": usd(r["paid_cents"]),
@@ -356,7 +364,7 @@ def margin(from_: str | None = Query(None, alias="from"), to: str | None = None,
         r = by_bucket.get(b)
         m = margin_row(r) if r else margin_row({k: 0 for k in ("runs", "analyses", "without_cost", "revenue", "billed", "outstanding", "waived", "waived_runs", "cost")})
         pts.append({"date": b.isoformat(), "revenue": m["revenue"], "cost": m["cost"], "margin": m["margin"], "billed": m["billed"]})
-    order = ["depth_preview", "stereo_preview", "production", "video", "image", "analyze"]
+    order = ["depth_preview", "stereo_preview", "lifelike_preview", "production", "video", "image", "analyze"]
     return {
         "from": start.isoformat(), "to": end.isoformat(), "grain": grain,
         "total": margin_row(total),

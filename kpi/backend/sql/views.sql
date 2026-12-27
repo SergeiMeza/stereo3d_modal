@@ -23,19 +23,25 @@ drop view if exists v_project cascade;
 --              'succeeded'. Covers hold captures, single auto charges, and batched runs (whose share
 --              the gateway writes as captured_cents = quote when their batch is paid). This is the
 --              per-run attribution used by Margin; cash by day uses v_cash so a batch counts once.
+--              A run paid from the prepaid balance collects the part that came from top-ups (free
+--              plan credit is not money); its cash is the top-up's, on the day of the top-up.
 --   billed_cents     the quote of a succeeded run: what the user owes for it, collected or not
 --              (failed and canceled runs are never charged).
 --   outstanding_cents billed but not collected: in an open or charging batch (pi_status batched),
 --              awaiting a charge (charge_pending, capture_pending) or refused by the card
 --              (charge_failed, capture_failed).
+--   The free sample project's ready-made runs are not runs: nothing was converted. Left out.
 --   waived     the owner ran it free of charge after the fact (waived.amount_cents, waived.reason;
 --              e.g. the 2026-10-27 depth-queue incident). Its quote is 0, so it bills nothing; Margin
 --              shows its GPU cost against zero revenue and the waived amount beside it.
 create view v_conversion as
 select b.*,
-       case when b.pi_status = 'succeeded' then b.captured_cents else 0 end as collected_cents,
+       case when b.pi_status = 'succeeded' then b.captured_cents else 0 end as card_cents,
+       case when b.pi_status = 'succeeded' then b.captured_cents else 0 end
+         + case when b.state = 'succeeded' then b.topup_cents else 0 end as collected_cents,
        case when b.state = 'succeeded' then b.quote_cents else 0 end as billed_cents,
-       case when b.state = 'succeeded' and b.pi_status <> 'succeeded' then b.quote_cents else 0 end as outstanding_cents,
+       case when b.state = 'succeeded' and b.pi_status <> 'succeeded' and not b.balance_settled
+            then b.quote_cents else 0 end as outstanding_cents,
        b.state in ('succeeded', 'failed', 'canceled', 'expired') as terminal,
        -- the gateway's overdue rule (gateway/internal/api/overdue.go): a paid or processing run past
        -- its estimate plus the estimate again as slack (kept between 15 min and 1 h); 45 min without
@@ -76,10 +82,16 @@ from (
          nullif((c.doc#>>'{support,expected_seconds}')::bigint, 0) as expected_seconds,
          (c.doc#>>'{support,overdue_alerted_at}')::timestamptz as overdue_alerted_at,
          case when jsonb_typeof(c.doc#>'{support,reports}') = 'array' then jsonb_array_length(c.doc#>'{support,reports}') else 0 end as report_count,
+         coalesce(c.doc#>>'{balance,state}', '') = 'settled' as balance_settled,
+         coalesce((select sum((u->>'cents')::bigint)
+                   from jsonb_array_elements(case when jsonb_typeof(c.doc#>'{balance,fifo_used}') = 'array'
+                                                  then c.doc#>'{balance,fifo_used}' else '[]'::jsonb end) u
+                   where coalesce(u->>'topup_id', '') <> ''), 0)::bigint as topup_cents,
          c.doc ? 'waived' as waived,
          coalesce((c.doc#>>'{waived,amount_cents}')::bigint, 0) as waived_cents,
          c.doc#>>'{waived,reason}' as waived_reason
   from fs_conversion c
+  where not coalesce((c.doc->>'sample')::boolean, false)
 ) b;
 
 -- One row per billing batch (billing_batches_prod): the user's running tab of succeeded auto-billed
@@ -135,14 +147,18 @@ select p.id,
        coalesce((p.doc#>>'{analyze,credit_cents}')::bigint, 0) as analyze_credit_cents,
        (p.doc#>>'{probe,duration_s}')::float8 as duration_s,
        coalesce((p.doc->>'archived')::boolean, false) as archived
-from fs_project p;
+from fs_project p
+where not coalesce((p.doc->>'sample')::boolean, false);  -- the free sample project isn't an upload
 
 -- Cash collected: one row per payment that reached Stripe, on the day it was collected (UTC).
 --   batch         a paid batch's charged_cents at charged_at (one Stripe charge for several runs)
 --   charge        a run charged on its own (auto mode before batching, or the web 3DS fallback)
 --   hold_capture  a run whose card hold was captured on success (the mobile PaymentSheet flow)
+--   topup         money added to the prepaid balance (runs paid from it are not cash again)
+--   plan          a paid plan invoice (Pro, Business, Studio)
+--   refund        money given back, negative, on the day it was refunded
 -- A batched run is not listed on its own: its money is its batch's. Waived runs collect nothing.
--- Refunds made by hand in Stripe are not in Firestore, so they are not subtracted here.
+-- Stripe's fees are not subtracted.
 create view v_cash as
 select 'batch'::text as source, b.id as ref, b.uid, b.charged_at as at, (b.charged_at)::date as day,
        b.charged_cents as cents, b.item_count as runs
@@ -151,17 +167,41 @@ where b.state = 'paid' and b.charged_cents > 0
 union all
 select case when c.billing_mode = '' then 'hold_capture' else 'charge' end, c.id, c.uid,
        coalesce(c.captured_at, c.updated_at), (coalesce(c.captured_at, c.updated_at))::date,
-       c.collected_cents, 1
+       c.card_cents, 1
 from v_conversion c
-where c.batch_id is null and c.collected_cents > 0 and not c.waived;
+where c.batch_id is null and c.card_cents > 0 and not c.waived
+union all
+select 'topup', c.id, c.doc->>'uid', (c.doc->>'paid_at')::timestamptz, ((c.doc->>'paid_at')::timestamptz)::date,
+       (c.doc->>'amount_cents')::bigint, 0
+from fs_charge c
+where c.doc->>'kind' = 'topup' and coalesce((c.doc->>'amount_cents')::bigint, 0) > 0
+union all
+select 'plan', p.id, p.doc->>'uid', (p.doc->>'paid_at')::timestamptz, ((p.doc->>'paid_at')::timestamptz)::date,
+       (p.doc->>'amount_cents')::bigint, 0
+from fs_plan_payment p
+where coalesce((p.doc->>'amount_cents')::bigint, 0) > 0
+union all
+select 'refund', p.id || ':' || (r->>'id'), p.doc->>'uid', (r->>'at')::timestamptz, ((r->>'at')::timestamptz)::date,
+       -(r->>'cents')::bigint, 0
+from fs_plan_payment p
+cross join lateral jsonb_array_elements(case when jsonb_typeof(p.doc->'refunds') = 'array'
+                                             then p.doc->'refunds' else '[]'::jsonb end) r
+union all
+select 'refund', r.id, r.doc->>'uid', coalesce(r.doc->>'refunded_at', r.doc->>'created_at')::timestamptz,
+       (coalesce(r.doc->>'refunded_at', r.doc->>'created_at')::timestamptz)::date, -(r.doc->>'total_cents')::bigint, 0
+from fs_refund r
+where r.doc->>'status' = 'succeeded' and coalesce((r.doc->>'total_cents')::bigint, 0) > 0;
 
 -- Paying customers: every uid with at least one payment in v_cash, with the first one (a "new paying
 -- customer" in a period is one whose first payment falls in it) and what they paid in all.
 create view v_payer as
-select uid, min(at) as first_paid_at, (min(at))::date as first_paid_day, max(at) as last_paid_at,
-       count(*) as payments, sum(cents) as paid_cents
+select uid, min(at) filter (where cents > 0) as first_paid_at,
+       (min(at) filter (where cents > 0))::date as first_paid_day,
+       max(at) filter (where cents > 0) as last_paid_at,
+       count(*) filter (where cents > 0) as payments, sum(cents) as paid_cents
 from v_cash
-group by uid;
+group by uid
+having count(*) filter (where cents > 0) > 0;
 
 -- Margin items: everything that spent GPU money, with what it brought in.
 --   run      a conversion: revenue = collected_cents (cash attributed to the run), billed = its quote

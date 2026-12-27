@@ -48,6 +48,9 @@ pass now), `make psql`, `make backup` (a dump now), `make restore` (the newest d
 | `projects` | Firestore `projects_prod` | same |
 | `customers` | Firestore `customers_prod` | full scan every pass (the documents carry no `updated_at`) |
 | `billing_batches` | Firestore `billing_batches_prod` | incremental like conversions |
+| `charges` | Firestore `charges_prod` (used for balance top-ups) | incremental like conversions |
+| `plan_payments` | Firestore `plan_payments_prod` | full scan every pass (no `updated_at`) |
+| `refunds` | Firestore `refunds_prod` | incremental like conversions |
 | `site_analytics` | Vercel Web Analytics, project `stereo3d-studio` (`web/.vercel/project.json`) | the last 366 days on the first pass, then the last 3 days again each pass; visits by day × path / country / referrer / device / UTM source, and the custom `track()` events by name |
 
 Each Firestore document lands whole as JSON (`fs_conversion`, `fs_project`, `fs_customer`,
@@ -68,8 +71,9 @@ All days are **UTC** calendar days; all money is USD (the quote currency of ever
   collected: a paid billing batch's `charged_cents` at `charged_at`; a run charged on its own
   (`stripe.captured_cents` at `captured_at`, `pi_status = succeeded`, no batch); a captured card
   hold (the mobile flow). A batched run is never counted on its own (its money is its batch's).
-  Waived runs collect nothing. Refunds made by hand in Stripe are not in Firestore and are not
-  subtracted.
+  Balance top-ups and plan invoices count on the day they were paid; refunds count as negative on
+  the day they were made. A run paid from the balance is not cash again. Waived runs collect nothing.
+- **Sample project**: its ready-made runs and its project are left out everywhere.
 - **Paying customers** (period): distinct uids with a payment in the range. **New paying
   customers**: uids whose first payment ever (`v_payer.first_paid_at`) falls in the range.
 - **New billing accounts**: `customers_prod` records created in the range (made when someone first

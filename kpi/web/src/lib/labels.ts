@@ -4,6 +4,7 @@ import { EM_DASH } from '@/lib/format'
 export const RUN_TYPE_LABELS: Record<string, string> = {
   depth_preview: 'Depth preview',
   stereo_preview: 'Stereo preview',
+  lifelike_preview: 'Lifelike preview',
   production: 'Production',
   video: 'Video (mobile)',
   image: 'Photo',

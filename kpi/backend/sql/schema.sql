@@ -56,6 +56,24 @@ create table if not exists fs_batch (
   updated_at timestamptz,
   loaded_at timestamptz not null default now()
 );
+create table if not exists fs_charge (       -- charges_<env>: every final web payment since 2026-11
+  id text primary key,
+  doc jsonb not null,
+  updated_at timestamptz,
+  loaded_at timestamptz not null default now()
+);
+create table if not exists fs_plan_payment ( -- plan_payments_<env>: one per paid plan invoice
+  id text primary key,
+  doc jsonb not null,
+  updated_at timestamptz,                    -- none in the record; null, re-read on every pass
+  loaded_at timestamptz not null default now()
+);
+create table if not exists fs_refund (       -- refunds_<env>: refunds of card payments
+  id text primary key,
+  doc jsonb not null,
+  updated_at timestamptz,
+  loaded_at timestamptz not null default now()
+);
 
 -- The website's Vercel Web Analytics, one row per day, dimension and value. `site_daily` holds the
 -- visits: dimension total (value ''), path, country, referrer (hostname, '' for none), device,

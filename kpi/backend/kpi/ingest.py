@@ -19,6 +19,9 @@ SOURCES = {
     "projects": "projects",
     "customers": "customers",
     "billing_batches": "billing_batches",
+    "charges": "charges",
+    "plan_payments": "plan_payments",
+    "refunds": "refunds",
     "site_analytics": "site_analytics",
 }
 
@@ -28,7 +31,14 @@ COLLECTIONS = {
     "projects": ("projects", "fs_project"),
     "customers": ("customers", "fs_customer"),
     "billing_batches": ("billing_batches", "fs_batch"),
+    "charges": ("charges", "fs_charge"),
+    "plan_payments": ("plan_payments", "fs_plan_payment"),
+    "refunds": ("refunds", "fs_refund"),
 }
+# Records without updated_at: every pass reads them all.
+ALWAYS_FULL = {"customers", "plan_payments"}
+# Stripe links that open a customer's invoice: never stored.
+DROP_KEYS = {"hosted_invoice_url", "invoice_pdf", "credit_notes"}
 
 
 def log(*a):
@@ -51,7 +61,7 @@ def json_ready(value):
 def scrub(doc: dict) -> dict:
     """The document as stored: without Firestore's name fields, the Stripe client secret of a 3DS
     hold, and email addresses (the dashboard needs none of them)."""
-    out = {k: v for k, v in doc.items() if not k.startswith("_")}
+    out = {k: v for k, v in doc.items() if not k.startswith("_") and k not in DROP_KEYS}
     stripe = out.get("stripe")
     if isinstance(stripe, dict):
         out["stripe"] = {k: v for k, v in stripe.items() if k != "client_secret"}
@@ -149,7 +159,7 @@ class Runner:
         cursor = self.load_cursor(source)
         now = dt.datetime.now(dt.timezone.utc)
         last_full = dt.datetime.fromisoformat(cursor["full_at"]) if cursor.get("full_at") else None
-        full = (source == "customers" or last_full is None or not cursor.get("updated_at")
+        full = (source in ALWAYS_FULL or last_full is None or not cursor.get("updated_at")
                 or now - last_full > dt.timedelta(hours=config.FIRESTORE_FULL_SCAN_HOURS))
         since = None
         if not full:
@@ -196,6 +206,15 @@ class Runner:
 
     def billing_batches(self) -> str:
         return self.collection("billing_batches")
+
+    def charges(self) -> str:
+        return self.collection("charges")
+
+    def plan_payments(self) -> str:
+        return self.collection("plan_payments")
+
+    def refunds(self) -> str:
+        return self.collection("refunds")
 
     # -- The website -------------------------------------------------------------------------
 
