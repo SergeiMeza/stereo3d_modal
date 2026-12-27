@@ -1,9 +1,20 @@
 """_strip_indices: evenly spaced filmstrip frame selection; the poster
 frame skips black and flat frames."""
 
+import shutil
+import subprocess
 from pathlib import Path
 
-from app.pipelines.analyze import _luma_stats, _pick_poster_frame, _strip_indices
+import pytest
+
+from app.pipelines.analyze import (
+    _check_frame_count,
+    _luma_stats,
+    _make_proxy,
+    _pick_poster_frame,
+    _strip_indices,
+)
+from app.stages.media import packet_count, probe_video
 
 
 def test_includes_first_and_last_frame():
@@ -91,3 +102,42 @@ def test_publish_copies_every_file(tmp_path):
     _publish(files, dest)
     assert sorted(p.name for p in dest.iterdir()) == sorted(f.name for f in files)
     assert (dest / "strip_00007.jpg").read_bytes() == bytes([7]) * 10
+
+
+# ---- the proxy keeps the source's frames (uneven frame rates, 2026-12)
+
+needs_ffmpeg = pytest.mark.skipif(not (shutil.which("ffmpeg") and shutil.which("ffprobe")), reason="needs ffmpeg")
+
+
+def _uneven_clip(path: Path) -> Path:
+    """A 5 s screen recording: 115 frames on a 60 fps clock."""
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", "testsrc2=s=320x240:r=60:d=5",
+                    "-vf", "select='if(lt(t,3.7),not(mod(n,6)),1)'", "-fps_mode", "vfr",
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p", str(path)], check=True)
+    return path
+
+
+@needs_ffmpeg
+@pytest.mark.parametrize("name", ["screen.mp4", "screen.mkv"])
+def test_proxy_of_an_uneven_frame_rate_is_accepted(tmp_path, name):
+    src = _uneven_clip(tmp_path / name)
+    proxy = tmp_path / "proxy.mp4"
+    _make_proxy(src, proxy, 240)
+    decoded = probe_video(proxy)["num_frames"]
+    assert decoded == packet_count(src) == 115
+    _check_frame_count(src, probe_video(src)["num_frames"], decoded)
+
+
+def test_proxy_never_invents_frames(monkeypatch):
+    calls = []
+    monkeypatch.setattr("app.pipelines.analyze.subprocess.run", lambda cmd, **kw: calls.append(cmd))
+    _make_proxy(Path("a.mp4"), Path("b.mp4"), 480)
+    cmd = calls[0]
+    assert cmd[cmd.index("-fps_mode") + 1] == "passthrough"
+
+
+@pytest.mark.parametrize("decoded, packets", [(0, 100), (72, 120)])
+def test_truncated_decode_still_fails(monkeypatch, decoded, packets):
+    monkeypatch.setattr("app.stages.media.packet_count", lambda path: packets)
+    with pytest.raises(RuntimeError):
+        _check_frame_count(Path("a.mp4"), 120, decoded)

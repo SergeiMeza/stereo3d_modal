@@ -71,6 +71,17 @@ def _decoded_frame_count(path: Path) -> int:
     return int(raw)
 
 
+def packet_count(path: Path) -> int:
+    """Video packets in the file (demuxed, not decoded): the frames it holds,
+    whatever its header says."""
+    raw = subprocess.run(
+        ["ffprobe", "-v", "error", "-select_streams", "v:0", "-count_packets",
+         "-show_entries", "stream=nb_read_packets", "-of", "csv=p=0", str(path)],
+        capture_output=True, text=True, check=True,
+    ).stdout.strip().splitlines()
+    return int(raw[0].strip(",")) if raw and raw[0].strip(",").isdigit() else 0
+
+
 def has_audio(path: Path) -> bool:
     raw = subprocess.run(
         ["ffprobe", "-v", "error", "-select_streams", "a", "-show_entries",

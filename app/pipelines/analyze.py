@@ -92,6 +92,10 @@ def _make_proxy(src: Path, dest: Path, short_side: int) -> None:
             "ffmpeg", "-y", "-v", "error", "-i", str(src),
             "-map", "0:v:0", "-map", "0:a:0?",
             "-vf", f"scale=-2:{short_side}",
+            # every decoded frame once: ffmpeg 5.1 (this image) otherwise fills
+            # an uneven frame rate up to its clock, 120 frames of a screen
+            # recording becoming 300 (2026-12, 6 good uploads refused)
+            "-fps_mode", "passthrough",
             "-c:v", "libx264", "-preset", "veryfast", "-crf", "23",
             "-c:a", "aac", "-b:a", "128k",
             "-movflags", "+faststart",
@@ -99,6 +103,29 @@ def _make_proxy(src: Path, dest: Path, short_side: int) -> None:
         ],
         check=True,
     )
+
+
+def _check_frame_count(src: Path, claimed: int, decoded: int) -> None:
+    """Fails when the proxy decoded fewer (or more) frames than the source
+    holds. ``claimed`` is the header's count, or duration × rate without one
+    (webm, mkv), which an uneven frame rate makes wrong: a mismatch is
+    settled by counting the source's packets."""
+    from app.stages.media import packet_count
+
+    if decoded <= 0:
+        raise RuntimeError("proxy decode produced no frames")
+
+    def close(a: int, b: int) -> bool:
+        return abs(a - b) <= max(2, b // 100)
+
+    if close(decoded, claimed):
+        return
+    packets = packet_count(src)
+    if not close(decoded, packets):
+        raise RuntimeError(
+            f"proxy decoded {decoded} frames but the source claims {claimed} "
+            f"and holds {packets} — decode truncated?"
+        )
 
 
 def _detect_scenes_inline(path: Path) -> list[dict]:
@@ -230,13 +257,7 @@ def process_analyze_job(job_id: str, request: dict) -> dict:
             # estimate (webm has no nb_frames; duration×fps rounds up —
             # observed: 3588 estimated vs 3587 real). Adopt the decoded
             # count; fail only when the decode is truly truncated.
-            if proxy_probe["num_frames"] <= 0:
-                raise RuntimeError("proxy decode produced no frames")
-            if abs(proxy_probe["num_frames"] - probe["num_frames"]) > max(2, probe["num_frames"] // 100):
-                raise RuntimeError(
-                    f"proxy decoded {proxy_probe['num_frames']} frames but the "
-                    f"source claims {probe['num_frames']} — decode truncated?"
-                )
+            _check_frame_count(src, probe["num_frames"], proxy_probe["num_frames"])
             if proxy_probe["num_frames"] != probe["num_frames"]:
                 jlog.info(f"📐 frame count corrected: container metadata said "
                           f"{probe['num_frames']}, decode says {proxy_probe['num_frames']}")
