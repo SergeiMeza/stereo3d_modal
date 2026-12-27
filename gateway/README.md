@@ -791,6 +791,15 @@ test only (pricing proposal 2026-11, BL-19, owner-approved for test).
   `month` (Pro Monthly, Lifetime's calendar month, Business, Studio),
   `year` (Pro Yearly), `pass` (a pass's whole run), `first_project`
   (non-subscribers, no `resets_at`). `resets_at` is the period's end.
+- **The sharper copy** (`enhance_enabled`, `enhance_large_enabled` for copies
+  above 1080p, `enhance_max_seconds`; owner 2026-12-27; `enhance.go`): an
+  upload from 360p to 1080p is offered a free larger copy (1080p or 1440p
+  from 720p, 1440p or 4K from 1080p), made by the worker's `/v1/upscale`,
+  frame for frame. `POST /v1/projects/{id}/enhance {choice, short_side?}`
+  answers and switches back and forth; `project.enhance` says where it is.
+  Runs read the copy while the choice stands (`useEnhanced`, on read, never
+  stored). The automatic first preview waits for the answer, 5 minutes at
+  most. Not for HDR, uneven frame rates, or over 10 minutes (5 at 1080p).
 - **Automatic first preview** (`auto_preview_enabled`, owner 2026-12-27;
   test on, prod off until set): when an account's first upload finishes its
   analysis, the gateway starts that free preview itself: 5 s from the
