@@ -89,9 +89,29 @@ def _run_model(model_dir: Path, src: Path, dst: Path, frames: int, on_progress) 
         raise RuntimeError("upscaler failed: " + "\n".join(tail)[-1800:])
 
 
+# The guard: how far a pixel may leave the range of the upload's pixels around
+# it, a fixed step plus a share of that range. Flat areas (white captions,
+# skies) stay as they were, textured ones keep the new detail. Without it the
+# model mottled white letters; with it every test clip scored closer to its
+# original (2026-12-27, research/upscaler).
+GUARD_BASE, GUARD_SHARE, GUARD_WINDOW = 8.0, 0.5, 7
+
+
+def _guard(up, y):
+    """y kept near the resized upload ``up`` where the upload is flat."""
+    import torch
+    import torch.nn.functional as F
+
+    pad = GUARD_WINDOW // 2
+    hi = F.max_pool2d(up, GUARD_WINDOW, 1, pad)
+    lo = -F.max_pool2d(-up, GUARD_WINDOW, 1, pad)
+    room = GUARD_BASE + GUARD_SHARE * (hi - lo)
+    return torch.minimum(torch.maximum(y, lo - room), hi + room)
+
+
 def _finish(small: Path, big: Path, source: Path, dst: Path, size: tuple[int, int], fps: str) -> int:
-    """big + blur(small) - blur(big), at the delivered size, with the source's
-    sound. Returns the frames written."""
+    """big + blur(small) - blur(big), guarded, at the delivered size and with
+    the source's sound. Returns the frames written."""
     import torch
     import torch.nn.functional as F
 
@@ -104,9 +124,9 @@ def _finish(small: Path, big: Path, source: Path, dst: Path, size: tuple[int, in
 
     a, b = frames_of(small), frames_of(big)
     out = subprocess.Popen(
-        ["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{bw}x{bh}", "-r", fps, "-i", "-", "-i", str(source),
+        ["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}", "-r", fps, "-i", "-", "-i", str(source),
          "-map", "0:v:0", "-map", "1:a?", "-c:a", "copy",
-         "-vf", f"scale={w}:{h}:flags=lanczos:out_color_matrix=bt709:out_range=tv,setsar=1,format=yuv420p",
+         "-vf", "scale=out_color_matrix=bt709:out_range=tv,setsar=1,format=yuv420p",
          "-c:v", "libx264", "-preset", "fast", "-crf", "14", "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709",
          "-movflags", "+faststart", str(dst)], stdin=subprocess.PIPE, stderr=subprocess.PIPE)
     coarse = (max(1, bh // 16), max(1, bw // 16))
@@ -123,7 +143,10 @@ def _finish(small: Path, big: Path, source: Path, dst: Path, size: tuple[int, in
             x, y = tensor(x, sh, sw), tensor(y, bh, bw)
             d = F.interpolate(x, coarse, mode="area") - F.interpolate(y, coarse, mode="area")
             d = F.avg_pool2d(F.pad(d, (1, 1, 1, 1), mode="replicate"), 3, 1)
-            y = (y + F.interpolate(d, (bh, bw), mode="bicubic", align_corners=False)).round().clamp(0, 255).byte()
+            y = y + F.interpolate(d, (bh, bw), mode="bicubic", align_corners=False)
+            y = F.interpolate(y, (h, w), mode="bicubic", align_corners=False, antialias=True)
+            up = F.interpolate(x, (h, w), mode="bicubic", align_corners=False).clamp(0, 255)
+            y = _guard(up, y).round().clamp(0, 255).byte()
             out.stdin.write(y[0].permute(1, 2, 0).contiguous().cpu().numpy().tobytes())
             n += 1
         out.stdin.close()

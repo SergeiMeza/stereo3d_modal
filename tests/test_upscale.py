@@ -21,6 +21,18 @@ def test_target_size(src, want):
     assert got[0] % 2 == 0 and got[1] % 2 == 0
 
 
+def test_guard_keeps_flat_areas_and_frees_texture():
+    torch = pytest.importorskip("torch")
+    from app.stages.upscale import _guard
+
+    white = torch.full((1, 3, 32, 32), 255.0)
+    assert _guard(white, white - 60).min() >= 247  # a mottled caption is brought back
+    texture = torch.zeros(1, 3, 32, 32)
+    texture[..., ::2] = 200.0
+    sharper = texture * 1.2
+    assert torch.equal(_guard(texture, sharper), sharper)
+
+
 @pytest.mark.parametrize("body", [
     {},
     {"input_path": "a.mp4", "level": "best"},

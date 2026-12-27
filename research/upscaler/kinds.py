@@ -18,10 +18,10 @@ app = modal.App("upscaler-kinds")
 opts = dict(volumes={W: weights}, timeout=3000)
 
 
-def out_size(path):
+def out_size(path, short=1080):
     q = json.loads(sh(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "json", path]))["streams"][0]
     w, h = q["width"], q["height"]
-    k = 1080 / min(w, h)
+    k = short / min(w, h)
     return tuple(round(v * k / 4) * 4 for v in (w, h))
 
 
@@ -50,10 +50,10 @@ def flash(name, data):
     return tone("/tmp/in.mp4", "/tmp/out.mp4", w, h)
 
 
-def seed(name, data, model):
+def seed(name, data, model, short=1080):
     Path("/tmp/in.mp4").write_bytes(data)
-    w, h = out_size("/tmp/in.mp4")
-    sh(["python", "inference_cli.py", "/tmp/in.mp4", "--output", "/tmp/o.mp4", "--resolution", "1080", "--dit_model", model,
+    w, h = out_size("/tmp/in.mp4", short)
+    sh(["python", "inference_cli.py", "/tmp/in.mp4", "--output", "/tmp/o.mp4", "--resolution", str(short), "--dit_model", model,
         "--model_dir", f"{W}/seedvr2", "--batch_size", "33", "--uniform_batch_size", "--temporal_overlap", "3",
         "--vae_encode_tiled", "--vae_decode_tiled", "--video_backend", "ffmpeg", "--10bit"], cwd="/opt/seedvr2")
     to_bt709("/tmp/o.mp4", "/tmp/a.mp4")
@@ -67,8 +67,8 @@ def seed7(name, data):
 
 
 @app.function(image=seed_image.add_local_python_source("bench"), gpu="H100", max_containers=4, **opts)
-def seed3(name, data):
-    return seed(name, data, "seedvr2_ema_3b_fp16.safetensors")
+def seed3(name, data, short=1080):
+    return seed(name, data, "seedvr2_ema_3b_fp16.safetensors", short)
 
 
 @app.function(image=score_image.add_local_python_source("bench"), gpu="A10G", timeout=2000)
