@@ -2147,6 +2147,10 @@ China; the web's account page can use the same routes. All signed in.
     {attempts_left}`, `code_expired`, `invalid_email`.
   - Answer: the identities, as GET. 400 `invalid_credential` (the
     provider's token didn't verify); 401 `reauth_required`.
+  - Needs a sign-in from the last 5 minutes, except for an anonymous
+    account's first email (no provider, email or passkey by the live
+    record, no `replace`): it has nothing to sign in again with, and the
+    code proves the address. 10 tries an hour per account, 30 per address.
 - `DELETE /v1/account/identities/{apple.com | google.com | password}` →
   the identities. 404 `not_linked`; 409 `email_not_removable` for
   `email` (the account's address stays).

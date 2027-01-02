@@ -24,7 +24,7 @@ func TestSensitiveRoutesNeedFreshSignIn(t *testing.T) {
 		return m
 	}
 	for _, p := range []string{
-		"POST /v1/account/identities/link", "DELETE /v1/account/identities/{provider}",
+		"DELETE /v1/account/identities/{provider}",
 		"DELETE /v1/account/passkeys/{id}",
 		"POST /v1/account/delete", "POST /v1/account/delete/cancel",
 		"POST /v1/plans/change", "POST /v1/billing/plan/cancel", "DELETE /v1/plans/scheduled-change",
@@ -48,6 +48,10 @@ func TestSensitiveRoutesNeedFreshSignIn(t *testing.T) {
 		if strings.Contains(route(p), "api.Fresh(") {
 			t.Errorf("%s: shouldn't need a fresh sign-in", p)
 		}
+	}
+	// linking allows one thing without it: an anonymous account's first email
+	if !strings.Contains(route("POST /v1/account/identities/link"), "svc.FreshOrFirstEmail(") {
+		t.Error("the link route lost its fresh sign-in check")
 	}
 	// passkey registration keeps its own check (customer_passkeys.go)
 	if !strings.Contains(route("POST /v1/account/passkeys/register/options"), "HandleCustomerPasskeyRegisterOptions") {

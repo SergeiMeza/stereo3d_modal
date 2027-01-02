@@ -465,3 +465,89 @@ func TestTrustedProxyClientIP(t *testing.T) {
 		t.Fatalf("untrusted %q", got)
 	}
 }
+
+// Without a fresh sign-in only an anonymous account's first email links.
+func TestFreshOrFirstEmail(t *testing.T) {
+	s, ids := identityService(t)
+	ctx := context.Background()
+	link := s.FreshOrFirstEmail(s.HandleLinkIdentity)
+	n := 0
+	call := func(u *AuthedUser, body string) (int, map[string]any) {
+		n++
+		r := httptest.NewRequest("POST", "/v1/account/identities/link", strings.NewReader(body))
+		r.RemoteAddr = fmt.Sprintf("203.0.113.%d:1", n)
+		r.Header.Set("Authorization", "Bearer caller-"+u.UID)
+		w := httptest.NewRecorder()
+		link(w, r, u)
+		return decode(w)
+	}
+	old := time.Now().Add(-40 * 24 * time.Hour)
+	anon := func() *AuthedUser {
+		u := "u" + store.NewID()
+		ids.add(u, "")
+		return &AuthedUser{UID: u, Anonymous: true, AuthTime: old}
+	}
+	mail := func() string { return "p" + store.NewID() + "@example.com" }
+	body := func(email, code, more string) string {
+		return fmt.Sprintf(`{"provider":"email","email":%q,"code":%q%s}`, email, code, more)
+	}
+
+	u, first := anon(), mail()
+	if code, out := call(u, body(first, "000000", "")); code != 400 || out["error"] != "code_invalid" {
+		t.Fatalf("wrong code: %d %v", code, out)
+	}
+	if code, out := call(u, body(first, "123456", "")); code != 200 || out["email"] != first {
+		t.Fatalf("first email: %d %v", code, out)
+	}
+	// The token still says anonymous; the record doesn't.
+	if code, out := call(u, body(mail(), "123456", "")); code != 401 || out["error"] != "reauth_required" {
+		t.Fatalf("second email: %d %v", code, out)
+	}
+
+	refused := func(name string, u *AuthedUser, b string) {
+		t.Helper()
+		if code, out := call(u, b); code != 401 || out["error"] != "reauth_required" {
+			t.Fatalf("%s: %d %v", name, code, out)
+		}
+	}
+	refused("replace", anon(), body(mail(), "123456", `,"replace":true`))
+	refused("apple", anon(), `{"provider":"apple.com","id_token":"`+idpToken("a-"+store.NewID(), "")+`"}`)
+	refused("not JSON", anon(), "x")
+	signedIn := anon()
+	signedIn.Anonymous = false
+	refused("not anonymous", signedIn, body(mail(), "123456", ""))
+	for _, p := range []string{"apple.com", "google.com", "password"} {
+		has := anon()
+		ids.add(has.UID, "", p)
+		refused(p+" on the record", has, body(mail(), "123456", ""))
+	}
+	off := anon()
+	ids.users[off.UID].Disabled = true
+	refused("disabled", off, body(mail(), "123456", ""))
+	key := anon()
+	if err := s.Store.CreateCustomerPasskey(ctx, &store.Passkey{ID: "pk" + store.NewID(), UID: key.UID}); err != nil {
+		t.Fatal(err)
+	}
+	refused("passkey", key, body(mail(), "123456", ""))
+
+	// An address another account holds isn't moved.
+	holder := anon()
+	taken := mail()
+	ids.add(holder.UID, taken)
+	if code, out := call(anon(), body(taken, "123456", "")); code != 409 || out["error"] != "credential_in_use" {
+		t.Fatalf("taken: %d %v", code, out)
+	}
+	// No record: refused, never let through.
+	if code, _ := call(&AuthedUser{UID: "gone" + store.NewID(), Anonymous: true, AuthTime: old}, body(mail(), "123456", "")); code != 503 {
+		t.Fatalf("unreadable record: %d", code)
+	}
+	// Limited per account, whatever the address.
+	tired := anon()
+	last := 0
+	for range firstEmailPerUIDHour + 1 {
+		last, _ = call(tired, body(mail(), "000000", ""))
+	}
+	if last != 429 {
+		t.Fatalf("tries: %d", last)
+	}
+}

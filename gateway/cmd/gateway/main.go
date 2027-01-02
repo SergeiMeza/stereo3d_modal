@@ -215,7 +215,7 @@ func main() {
 	// api.Fresh: a sign-in within 5 minutes (sensitive operations, owner
 	// 2026-11-06), else 401 reauth_required {max_age_s: 300}.
 	mux.HandleFunc("GET /v1/account/identities", authed(svc.HandleIdentities))
-	mux.HandleFunc("POST /v1/account/identities/link", authed(api.Fresh(svc.FrozenWhileDeleting(svc.HandleLinkIdentity))))
+	mux.HandleFunc("POST /v1/account/identities/link", authed(svc.FreshOrFirstEmail(svc.FrozenWhileDeleting(svc.HandleLinkIdentity))))
 	mux.HandleFunc("DELETE /v1/account/identities/{provider}", authed(api.Fresh(svc.FrozenWhileDeleting(func(w http.ResponseWriter, r *http.Request, u *api.AuthedUser) {
 		svc.HandleUnlinkIdentity(w, r, u, r.PathValue("provider"))
 	}))))
