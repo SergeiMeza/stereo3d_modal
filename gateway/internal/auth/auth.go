@@ -12,6 +12,7 @@ import (
 
 	firebase "firebase.google.com/go/v4"
 	fbauth "firebase.google.com/go/v4/auth"
+	identitytoolkit "google.golang.org/api/identitytoolkit/v1"
 )
 
 type User struct {
@@ -25,6 +26,9 @@ type User struct {
 
 type Verifier struct {
 	client *fbauth.Client
+	// accounts sets what the Admin SDK can't (SetVerifiedEmail).
+	accounts  *identitytoolkit.Service
+	projectID string
 }
 
 func New(ctx context.Context, projectID string) (*Verifier, error) {
@@ -36,7 +40,11 @@ func New(ctx context.Context, projectID string) (*Verifier, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Verifier{client: client}, nil
+	accounts, err := identitytoolkit.NewService(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return &Verifier{client: client, accounts: accounts, projectID: projectID}, nil
 }
 
 // FromRequest validates the Authorization: Bearer <firebase-id-token> header.

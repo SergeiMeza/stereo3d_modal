@@ -2,9 +2,13 @@ package auth
 
 import (
 	"context"
+	"errors"
+	"strings"
 	"time"
 
 	fbauth "firebase.google.com/go/v4/auth"
+	"google.golang.org/api/googleapi"
+	identitytoolkit "google.golang.org/api/identitytoolkit/v1"
 	"google.golang.org/api/iterator"
 )
 
@@ -88,9 +92,36 @@ func (v *Verifier) IdentityByProvider(ctx context.Context, providerID, providerU
 }
 
 // SetVerifiedEmail puts email on uid, verified (an email code proved it).
+// Firebase ends every session of an account whose email changes, this
+// device's too. For a change that's wanted; for the first email of an
+// account with no other way in it signed the person out of the account they
+// had just secured (the app then starts a new, empty one), so that one
+// keeps its sessions.
 func (v *Verifier) SetVerifiedEmail(ctx context.Context, uid, email string) error {
-	_, err := v.client.UpdateUser(ctx, uid, (&fbauth.UserToUpdate{}).Email(email).EmailVerified(true))
+	u, err := v.client.GetUser(ctx, uid)
+	if err != nil {
+		return err
+	}
+	if since, ok := keepSessionsSince(u); ok && v.accounts != nil {
+		_, err := v.accounts.Accounts.Update(&identitytoolkit.GoogleCloudIdentitytoolkitV1SetAccountInfoRequest{
+			TargetProjectId: v.projectID, LocalId: uid, Email: email, EmailVerified: true, ValidSince: since}).Context(ctx).Do()
+		return err
+	}
+	_, err = v.client.UpdateUser(ctx, uid, (&fbauth.UserToUpdate{}).Email(email).EmailVerified(true))
 	return err
+}
+
+// keepSessionsSince: for an account with no email and no provider, the
+// second its sessions are already valid from (a revocation stays one).
+func keepSessionsSince(u *fbauth.UserRecord) (int64, bool) {
+	if u.Email != "" || len(u.ProviderUserInfo) > 0 || u.Disabled {
+		return 0, false
+	}
+	ms := u.TokensValidAfterMillis
+	if ms <= 0 && u.UserMetadata != nil {
+		ms = u.UserMetadata.CreationTimestamp
+	}
+	return ms / 1000, ms >= 1000
 }
 
 // RemoveProviders unlinks provider ids from uid.
@@ -100,7 +131,10 @@ func (v *Verifier) RemoveProviders(ctx context.Context, uid string, providers []
 }
 
 // IsEmailInUse: an update refused because another account has the email.
-func IsEmailInUse(err error) bool { return fbauth.IsEmailAlreadyExists(err) }
+func IsEmailInUse(err error) bool {
+	var g *googleapi.Error
+	return fbauth.IsEmailAlreadyExists(err) || errors.As(err, &g) && strings.Contains(g.Message, "EMAIL_EXISTS")
+}
 
 // IsUserNotFound: the Firebase user is gone.
 func IsUserNotFound(err error) bool { return fbauth.IsUserNotFound(err) }
